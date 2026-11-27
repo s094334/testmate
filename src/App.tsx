@@ -8,6 +8,7 @@ import { CopyrightPage } from '@/pages/LegalPages/CopyrightPage'
 import { PrivacyPage } from '@/pages/LegalPages/PrivacyPage'
 import { HomePage } from '@/pages/HomePage'
 import { HowItWorksPage } from '@/pages/HowItWorksPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
 import { LoginPage } from '@/pages/AuthPages/LoginPage'
 import { SignupPage } from '@/pages/AuthPages/SignupPage'
 import { OwnerCompanyPage } from '@/pages/OwnerCompanyPage'
@@ -37,6 +38,7 @@ function App() {
           <Route path="copyright" element={<CopyrightPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="projects" element={<TesterExplorePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
         <Route element={<AuthLayout />}>
           <Route path="login" element={<LoginPage />} />
