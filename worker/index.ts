@@ -26,6 +26,10 @@ import { getEngagement, getEngagementRoute } from './engagements/get'
 import { getNda, getNdaRoute } from './engagements/get-nda'
 import { listEngagements, listEngagementsRoute } from './engagements/list'
 import { signNda, signNdaRoute } from './engagements/sign-nda'
+import {
+  simulatePayment,
+  simulatePaymentRoute,
+} from './engagements/simulate-payment'
 import { checkOrigin } from './http/origin'
 import { fail, validationFailed } from './http/response'
 import { createProject, createProjectRoute } from './projects/create'
@@ -62,6 +66,8 @@ app.openapi(listEngagementsRoute, listEngagements)
 app.openapi(getEngagementRoute, getEngagement)
 app.openapi(getNdaRoute, getNda)
 app.openapi(signNdaRoute, signNda)
+// Temporary, remove after 藍新
+app.openapi(simulatePaymentRoute, simulatePayment)
 app.openapi(listTagsRoute, listTags)
 
 app.notFound((c) => fail(c, 404, 'NOT_FOUND', '找不到這個 API'))

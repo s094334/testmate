@@ -82,6 +82,20 @@ export const transitions = {
     ],
     uniqueColumns: [ndaSignatures.engagementId],
   },
+  // For now only from POST /api/engagements/{id}/simulate-payment, which
+  // stands in for 藍新's payment notice. Without the ledger yet, no escrow_in
+  // is written. TODO: write escrow_in in the same batch once there is a ledger
+  fund: {
+    from: 'PENDING_PAYMENT',
+    to: 'FUNDED',
+    by: 'system',
+    notAllowed: '這筆合作目前不能付款',
+    before: { column: 'paymentDueAt', passed: '已經超過付款期限' },
+    set: (now) => ({
+      fundedAt: now,
+      startDueAt: new Date(now.getTime() + 7 * day),
+    }),
+  },
 } satisfies Record<string, Transition>
 
 // The 409 to answer with, or null when the transition can happen
