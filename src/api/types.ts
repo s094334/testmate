@@ -268,6 +268,7 @@ export type Engagement = {
   } | null
   start_due_at: string | null
   environment_provided_at: string | null
+  started_at: string | null // 第一次進入 TESTING 的時間
   report_due_at: string | null
   report_overdue_at: string | null
   overdue_decision_due_at: string | null

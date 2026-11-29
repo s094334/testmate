@@ -13,13 +13,18 @@ export function ReceivedEnvDialog({
   open,
   onOpenChange,
   ownerEmail,
+  busy,
+  onStart,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   ownerEmail: string
+  busy: boolean
+  onStart: () => void
 }) {
+  // While busy it cannot be closed or sent again, as ConfirmDialog
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <DialogPortal>
         <DialogBackdrop className="bg-ink/55 fixed inset-0" />
         <DialogPopup className="bg-surface shadow-overlay tablet:top-45 tablet:px-8 tablet:py-7 fixed inset-x-4 top-30 mx-auto flex max-w-130 flex-col gap-4 rounded-[12px] px-4 py-5">
@@ -40,12 +45,17 @@ export function ReceivedEnvDialog({
             data-role="tester"
             className="tablet:flex-row tablet:justify-end flex flex-col-reverse gap-3"
           >
-            <DialogClose className="btn btn-secondary">
+            <DialogClose disabled={busy} className="btn btn-secondary">
               還沒收到，再等等
             </DialogClose>
-            <DialogClose className="btn btn-primary">
+            <button
+              type="button"
+              onClick={onStart}
+              disabled={busy}
+              className="btn btn-primary"
+            >
               已收到，開始測試
-            </DialogClose>
+            </button>
           </div>
         </DialogPopup>
       </DialogPortal>

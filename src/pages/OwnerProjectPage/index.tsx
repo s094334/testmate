@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import {
@@ -6,10 +7,14 @@ import {
   useSelectApplication,
 } from '@/api/applications'
 import { ApiError } from '@/api/client'
-import { useEngagement } from '@/api/engagements'
+import {
+  useEngagement,
+  useProvideEnvironment,
+  useSimulatePayment,
+} from '@/api/engagements'
 import { useProject } from '@/api/projects'
 import { useSession } from '@/api/session'
-import type { Application, Project, TesterCard } from '@/api/types'
+import type { Application, Engagement, Project, TesterCard } from '@/api/types'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { InfoIcon } from '@/components/icons/InfoIcon'
 import { toast } from '@/components/ui/toast'
@@ -165,8 +170,8 @@ function toastError(error: Error) {
   })
 }
 
-// 測試進度 of a real engagement. Only PENDING_NDA can happen for now: the
-// other statuses show the mock flow's buttons, which do nothing yet
+// 測試進度 of a real engagement. 付款 and 已提供環境 send their requests;
+// from TESTING on, the buttons are the mock flow's, which do nothing yet
 function EngagementProgress({
   project,
   engagementId,
@@ -175,6 +180,35 @@ function EngagementProgress({
   engagementId: string
 }) {
   const { data: engagement, isError } = useEngagement(engagementId)
+  const queryClient = useQueryClient()
+  const pay = useSimulatePayment(engagementId)
+  const provideEnvironment = useProvideEnvironment(engagementId)
+  // One request at a time, as in ApiProject
+  const sending = useRef(false)
+
+  // A reply lost on the way may still have gone through. The mutation fails
+  // only after the refetch, so the failure shows only when the engagement,
+  // as it is now, is still waiting for the request
+  async function send(
+    request: () => Promise<unknown>,
+    stillToDo: (latest: Engagement | undefined) => boolean
+  ) {
+    if (sending.current) return
+    sending.current = true
+    try {
+      await request()
+    } catch (error) {
+      if (
+        stillToDo(
+          queryClient.getQueryData<Engagement>(['engagements', engagementId])
+        )
+      ) {
+        toastError(error as Error)
+      }
+    } finally {
+      sending.current = false
+    }
+  }
 
   if (!engagement) {
     return (
@@ -212,7 +246,30 @@ function EngagementProgress({
               day: '2-digit',
             })
           : undefined,
+        startedAt: engagement.started_at
+          ? new Date(engagement.started_at).toLocaleDateString('zh-TW', {
+              timeZone: 'Asia/Taipei',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+            })
+          : undefined,
       }}
+      environmentProvided={!!engagement.environment_provided_at}
+      busy={pay.isPending || provideEnvironment.isPending}
+      onPay={() =>
+        send(
+          () => pay.mutateAsync(),
+          (latest) => latest?.status === 'PENDING_PAYMENT'
+        )
+      }
+      onProvideEnvironment={() =>
+        send(
+          () => provideEnvironment.mutateAsync(),
+          (latest) =>
+            latest?.status === 'FUNDED' && !latest.environment_provided_at
+        )
+      }
     />
   )
 }
