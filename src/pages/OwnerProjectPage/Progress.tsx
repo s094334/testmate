@@ -261,8 +261,7 @@ export function Progress({
               {details.ndaSignedAt} 已簽署保密協議，請在 3 天內付款
             </p>
           )}
-          {/* A real engagement has no startedAt: the API does not give it yet */}
-          {status === 'TESTING' && !overdue && details.startedAt && (
+          {status === 'TESTING' && !overdue && (
             <p className="text-ink-subtle tablet:text-right">
               {details.startedAt} 開始測試
             </p>
