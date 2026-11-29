@@ -13,6 +13,7 @@ export function StatusBanner({
   detail,
   overdue,
   ndaExpired,
+  waitingForEnvironment,
   rating,
   onOpenEnvDialog,
   onOpenDisputeDialog,
@@ -22,6 +23,7 @@ export function StatusBanner({
   detail: (typeof joinedProjectDetails)[string]
   overdue: boolean
   ndaExpired: boolean
+  waitingForEnvironment: boolean
   rating: Rating | null
   onOpenEnvDialog: () => void
   onOpenDisputeDialog: () => void
@@ -181,7 +183,7 @@ export function StatusBanner({
           前往設定
         </Link>
       )}
-      {project.status === 'FUNDED' && (
+      {project.status === 'FUNDED' && !waitingForEnvironment && (
         <button
           type="button"
           onClick={onOpenEnvDialog}

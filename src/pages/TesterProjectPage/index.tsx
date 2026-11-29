@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
-import { useEngagement } from '@/api/engagements'
+import { useEngagement, useStartTesting } from '@/api/engagements'
 import { useProject } from '@/api/projects'
 import type { Engagement, Project } from '@/api/types'
 import { StatusTag } from '@/components/StatusTag'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import { toast } from '@/components/ui/toast'
 import {
   isMockJoinedProject,
   joinedProjectDetails,
@@ -39,6 +41,10 @@ export function TesterEngagementPage() {
   const engagement = engagementQuery.data
   const projectQuery = useProject(engagement?.project.id ?? '', !!engagement)
   const error = engagementQuery.error ?? projectQuery.error
+  const queryClient = useQueryClient()
+  const start = useStartTesting(id)
+  // isPending only shows on the next render, and a second press can come first
+  const sending = useRef(false)
 
   if (!engagement || !projectQuery.data) {
     return (
@@ -65,7 +71,38 @@ export function TesterEngagementPage() {
     )
   }
 
-  return <ProjectPage {...mockShapeOf(engagement, projectQuery.data)} />
+  return (
+    <ProjectPage
+      {...mockShapeOf(engagement, projectQuery.data)}
+      waitingForEnvironment={!engagement.environment_provided_at}
+      starting={start.isPending}
+      onStart={async () => {
+        if (sending.current) return
+        sending.current = true
+        try {
+          await start.mutateAsync()
+        } catch (error) {
+          // A reply lost on the way may still have started it: the mutation
+          // fails only after the refetch, which then shows TESTING
+          if (
+            queryClient.getQueryData<Engagement>(['engagements', id])
+              ?.status !== 'FUNDED'
+          ) {
+            return
+          }
+          toast.add({
+            title:
+              error instanceof ApiError
+                ? error.message
+                : '無法連線，請稍後再試',
+            timeout: 4000,
+          })
+        } finally {
+          sending.current = false
+        }
+      }}
+    />
+  )
 }
 
 // The engagement in the shape the mock projects have, so both use one page
@@ -124,9 +161,17 @@ function mockShapeOf(engagement: Engagement, project: Project) {
 function ProjectPage({
   project,
   detail,
+  waitingForEnvironment = false,
+  starting = false,
+  onStart,
 }: {
   project: (typeof joinedProjects)[number]
   detail: (typeof joinedProjectDetails)[string]
+  // A real engagement only. The mock projects have no environment_provided_at,
+  // so they show 開始測試 as soon as they are FUNDED, and it only closes the dialog
+  waitingForEnvironment?: boolean
+  starting?: boolean
+  onStart?: () => Promise<void>
 }) {
   const [envDialogOpen, setEnvDialogOpen] = useState(false)
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
@@ -187,6 +232,7 @@ function ProjectPage({
         detail={detail}
         overdue={overdue}
         ndaExpired={ndaExpired}
+        waitingForEnvironment={waitingForEnvironment}
         rating={rating}
         onOpenEnvDialog={() => setEnvDialogOpen(true)}
         onOpenDisputeDialog={() => setDisputeDialogOpen(true)}
@@ -200,6 +246,7 @@ function ProjectPage({
         detail={detail}
         overdue={overdue}
         ndaExpired={ndaExpired}
+        waitingForEnvironment={waitingForEnvironment}
         rating={rating}
         onOpenEnvDialog={() => setEnvDialogOpen(true)}
         onOpenDisputeDialog={() => setDisputeDialogOpen(true)}
@@ -211,6 +258,11 @@ function ProjectPage({
           open={envDialogOpen}
           onOpenChange={setEnvDialogOpen}
           ownerEmail={detail.ownerEmail}
+          busy={starting}
+          onStart={async () => {
+            await onStart?.()
+            setEnvDialogOpen(false)
+          }}
         />
       )}
       {detail.ownerName && detail.ownerEmail && detail.disputeDeadline && (

@@ -42,3 +42,47 @@ export function useSignNda(id: string) {
     onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
   })
 }
+
+// Temporary, remove after 藍新: makes the engagement FUNDED at once, standing
+// in for the payment page and 藍新's notice. Refetches as useSignNda does
+export function useSimulatePayment(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/simulate-payment`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useProvideEnvironment(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/provide-environment`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useStartTesting(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/start`, { method: 'POST' }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}

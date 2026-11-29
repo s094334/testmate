@@ -19,12 +19,22 @@ export function Progress({
   project,
   status,
   details,
+  environmentProvided,
+  busy,
+  onPay,
+  onProvideEnvironment,
 }: {
   project: Pick<OwnerProject, 'id' | 'name'> & {
     details: Pick<OwnerProject['details'], 'testPeriod'>
   }
   status: ProjectStatus
   details: EngagementDetails
+  // A real engagement only. The mock projects leave these out: their 付款
+  // does nothing and 已提供環境 only changes what is on screen
+  environmentProvided?: boolean
+  busy?: boolean
+  onPay?: () => Promise<void>
+  onProvideEnvironment?: () => Promise<void>
 }) {
   const [envDialogOpen, setEnvDialogOpen] = useState(false)
   const [envProvided, setEnvProvided] = useState(false)
@@ -74,16 +84,16 @@ export function Progress({
         </span>
       </div>
 
-      {status === 'FUNDED' && envProvided && (
+      {status === 'FUNDED' && (environmentProvided ?? envProvided) && (
         <div className="bg-status-progress-bg flex gap-2.5 rounded-md px-5 py-4">
           <CheckIcon className="text-status-progress-text mt-[3px] size-5 flex-none" />
           <p className="flex flex-col">
-            <b>已提供測試環境</b>等{tester.fullName}確認收到後就會開始測試。
+            <b>已提供測試環境</b>待測試人員確認後，就會開始測試。
           </p>
         </div>
       )}
 
-      {status === 'FUNDED' && !envProvided && (
+      {status === 'FUNDED' && !(environmentProvided ?? envProvided) && (
         <div className="bg-status-pending-bg flex gap-2.5 rounded-md px-5 py-4">
           <WarningIcon className="text-status-pending-text mt-[3px] size-5 flex-none" />
           <p className="flex flex-col">
@@ -179,18 +189,30 @@ export function Progress({
 
         <div className="tablet:items-end tablet:max-w-90 flex flex-none flex-col gap-2.5">
           {status === 'PENDING_PAYMENT' && (
-            <button type="button" className="btn btn-primary">
+            <button
+              type="button"
+              onClick={onPay}
+              disabled={busy}
+              className="btn btn-primary"
+            >
               付款
             </button>
           )}
-          {status === 'FUNDED' && (
+          {status === 'FUNDED' && !(environmentProvided ?? envProvided) && (
             <button
               type="button"
               onClick={() => setEnvDialogOpen(true)}
+              disabled={busy}
               className="btn btn-primary"
             >
               <MailIcon className="size-4.5" />
-              寄送測試環境
+              提供測試環境
+            </button>
+          )}
+          {/* Gray from .btn:disabled; no icon, as 已申請 on the project detail */}
+          {status === 'FUNDED' && (environmentProvided ?? envProvided) && (
+            <button type="button" disabled className="btn btn-primary">
+              已提供測試環境
             </button>
           )}
           {overdue && (
@@ -239,7 +261,8 @@ export function Progress({
               {details.ndaSignedAt} 已簽署保密協議，請在 3 天內付款
             </p>
           )}
-          {status === 'TESTING' && !overdue && (
+          {/* A real engagement has no startedAt: the API does not give it yet */}
+          {status === 'TESTING' && !overdue && details.startedAt && (
             <p className="text-ink-subtle tablet:text-right">
               {details.startedAt} 開始測試
             </p>
@@ -282,8 +305,10 @@ export function Progress({
           testerEmail={tester.email}
           projectName={project.name}
           testPeriod={project.details.testPeriod}
-          onProvided={() => {
-            setEnvProvided(true)
+          busy={busy}
+          onProvided={async () => {
+            if (onProvideEnvironment) await onProvideEnvironment()
+            else setEnvProvided(true)
             setEnvDialogOpen(false)
           }}
         />
