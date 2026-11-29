@@ -88,7 +88,7 @@ export function StatusBanner({
       )}
       {project.status === 'FUNDED' && (
         <p className="tablet:text-[18px] font-bold">
-          報酬已由平台代管，收到測試環境後就能開始測試
+          報酬已由平台代管，收到測試環境後，就可以開始測試了
         </p>
       )}
       {project.status === 'TESTING' && !overdue && (
