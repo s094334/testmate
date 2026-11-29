@@ -49,7 +49,7 @@ export const transitions = {
     to: 'PENDING_PAYMENT',
     by: 'tester',
     notAllowed: '這筆合作目前不能簽署保密協議',
-    before: { column: 'ndaDueAt', passed: '簽署期限' },
+    before: { column: 'ndaDueAt', passed: '已經超過簽署期限' },
     set: (now) => ({ paymentDueAt: new Date(now.getTime() + 3 * day) }),
     alsoWrite: ({ db, engagement, now, happened }) => [
       insertWhere(
