@@ -96,6 +96,30 @@ export const transitions = {
       startDueAt: new Date(now.getTime() + 7 * day),
     }),
   },
+  provideEnvironment: {
+    from: 'FUNDED',
+    to: 'FUNDED',
+    by: 'owner',
+    notAllowed: '這筆合作目前不能提供測試環境',
+    before: { column: 'startDueAt', passed: '已經超過開始測試期限' },
+    once: { column: 'environmentProvidedAt', done: '已經提供過測試環境' },
+    set: (now) => ({ environmentProvidedAt: now }),
+  },
+  start: {
+    from: 'FUNDED',
+    to: 'TESTING',
+    by: 'tester',
+    notAllowed: '這筆合作目前不能開始測試',
+    before: { column: 'startDueAt', passed: '已經超過開始測試期限' },
+    needs: {
+      column: 'environmentProvidedAt',
+      code: 'ENVIRONMENT_NOT_PROVIDED',
+      missing: '負責人還沒提供測試環境',
+    },
+    set: (now, project) => ({
+      reportDueAt: new Date(now.getTime() + project.reportDays * day),
+    }),
+  },
 } satisfies Record<string, Transition>
 
 // The 409 to answer with, or null when the transition can happen

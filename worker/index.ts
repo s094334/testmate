@@ -25,11 +25,16 @@ import { saveProfile, saveProfileRoute } from './auth/save-profile'
 import { getEngagement, getEngagementRoute } from './engagements/get'
 import { getNda, getNdaRoute } from './engagements/get-nda'
 import { listEngagements, listEngagementsRoute } from './engagements/list'
+import {
+  provideEnvironment,
+  provideEnvironmentRoute,
+} from './engagements/provide-environment'
 import { signNda, signNdaRoute } from './engagements/sign-nda'
 import {
   simulatePayment,
   simulatePaymentRoute,
 } from './engagements/simulate-payment'
+import { start, startRoute } from './engagements/start'
 import { checkOrigin } from './http/origin'
 import { fail, validationFailed } from './http/response'
 import { createProject, createProjectRoute } from './projects/create'
@@ -68,6 +73,8 @@ app.openapi(getNdaRoute, getNda)
 app.openapi(signNdaRoute, signNda)
 // Temporary, remove after 藍新
 app.openapi(simulatePaymentRoute, simulatePayment)
+app.openapi(provideEnvironmentRoute, provideEnvironment)
+app.openapi(startRoute, start)
 app.openapi(listTagsRoute, listTags)
 
 app.notFound((c) => fail(c, 404, 'NOT_FOUND', '找不到這個 API'))
