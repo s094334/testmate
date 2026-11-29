@@ -1,10 +1,11 @@
 import { z } from '@hono/zod-openapi'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { testerCardSchema } from '../../applications/lib/application'
 import type { Db } from '../../db'
 import {
   companies,
+  engagementEvents,
   engagementStatuses,
   engagements,
   ndaSignatures,
@@ -98,6 +99,7 @@ export const engagementSchema = z.object({
     .nullable(),
   start_due_at: z.iso.datetime().nullable(),
   environment_provided_at: z.iso.datetime().nullable(),
+  started_at: z.iso.datetime().nullable(),
   report_due_at: z.iso.datetime().nullable(),
   report_overdue_at: z.iso.datetime().nullable(),
   overdue_decision_due_at: z.iso.datetime().nullable(),
@@ -166,6 +168,13 @@ export async function findEngagement(db: Db, id: string) {
       },
       testerEmail: testerUsers.email,
       ndaSignedAt: ndaSignatures.signedAt,
+      // The first move to TESTING: a rejection or a dispute's continue moves
+      // it there again later
+      startedAt: sql<Date | null>`(
+        select min(${engagementEvents.createdAt}) from ${engagementEvents}
+        where ${engagementEvents.engagementId} = ${engagements.id}
+          and ${engagementEvents.toStatus} = 'TESTING'
+      )`.mapWith(engagementEvents.createdAt),
     })
     .from(engagements)
     .innerJoin(projects, eq(projects.id, engagements.projectId))
@@ -223,6 +232,7 @@ export async function findEngagement(db: Db, id: string) {
     settlement: null,
     start_due_at: engagement.startDueAt,
     environment_provided_at: engagement.environmentProvidedAt,
+    started_at: row.startedAt,
     report_due_at: engagement.reportDueAt,
     report_overdue_at: engagement.reportOverdueAt,
     overdue_decision_due_at: engagement.reportOverdueAt

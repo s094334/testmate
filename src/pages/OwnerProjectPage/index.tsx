@@ -246,6 +246,14 @@ function EngagementProgress({
               day: '2-digit',
             })
           : undefined,
+        startedAt: engagement.started_at
+          ? new Date(engagement.started_at).toLocaleDateString('zh-TW', {
+              timeZone: 'Asia/Taipei',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+            })
+          : undefined,
       }}
       environmentProvided={!!engagement.environment_provided_at}
       busy={pay.isPending || provideEnvironment.isPending}
