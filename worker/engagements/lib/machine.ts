@@ -1,7 +1,7 @@
 // engagementMachine: the only place that writes engagements.status.
 // Each transition says the status it starts from, the side that may ask for
 // it and the status it ends in, as in PRD's table of transitions.
-import { and, eq, exists, gt, type SQL } from 'drizzle-orm'
+import { and, eq, exists, gt, isNotNull, isNull, type SQL } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { ndaVersion } from '../../../shared/nda'
@@ -23,14 +23,30 @@ const day = 24 * 60 * 60 * 1000
 type Transition = {
   from: EngagementStatus
   to: EngagementStatus
-  by: Side
+  // 'system' for a change no user asks for, such as a payment notice
+  by: Side | 'system'
   // The 409 message when the status is not `from`
   notAllowed: string
   // A deadline the transition must come before; from that moment the
   // deadline job (phase 9) takes the engagement elsewhere
-  before?: { column: 'ndaDueAt'; passed: string }
+  before?: {
+    column: 'ndaDueAt' | 'paymentDueAt' | 'startDueAt'
+    passed: string
+  }
+  // A column that must still be empty, for a change that keeps the status
+  // and can only happen once
+  once?: { column: 'environmentProvidedAt'; done: string }
+  // A column an earlier step must have set, and the 409 when it has not
+  needs?: {
+    column: 'environmentProvidedAt'
+    code: 'ENVIRONMENT_NOT_PROVIDED'
+    missing: string
+  }
   // Columns changed along with the status
-  set?: (now: Date) => Partial<typeof engagements.$inferInsert>
+  set?: (
+    now: Date,
+    project: { reportDays: number }
+  ) => Partial<typeof engagements.$inferInsert>
   // Other rows written in the same batch. Each one has to hold `happened`,
   // so it is written only when the transition is
   alsoWrite?: (args: {
@@ -68,46 +84,62 @@ export const transitions = {
   },
 } satisfies Record<string, Transition>
 
+// The 409 to answer with, or null when the transition can happen
 function conflictOf(
   transition: Transition,
   engagement: EngagementRow,
   now: Date
 ) {
-  if (engagement.status !== transition.from) return transition.notAllowed
+  if (engagement.status !== transition.from) {
+    return { code: 'INVALID_STATE' as const, message: transition.notAllowed }
+  }
   if (
     transition.before &&
-    engagement[transition.before.column].getTime() <= now.getTime()
+    (engagement[transition.before.column]?.getTime() ?? 0) <= now.getTime()
   ) {
-    return transition.before.passed
+    return { code: 'INVALID_STATE' as const, message: transition.before.passed }
+  }
+  if (transition.once && engagement[transition.once.column]) {
+    return { code: 'INVALID_STATE' as const, message: transition.once.done }
+  }
+  if (transition.needs && !engagement[transition.needs.column]) {
+    return { code: transition.needs.code, message: transition.needs.missing }
   }
   return null
 }
 
 function refused(
   status: 403 | 404 | 409,
-  code: 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_STATE',
+  code:
+    'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_STATE' | 'ENVIRONMENT_NOT_PROVIDED',
   message: string
 ) {
   return { error: { status, code, message } }
 }
 
-// Gives the engagement after the transition, or the error to answer with
+// Gives the engagement after the transition, or the error to answer with.
+// userId is the user asking, left out only for a transition by 'system'.
+// A mix-up is a 403 either way: a user never passes as 'system', and without
+// a user there is no side to match an owner or tester transition
 export async function runTransition(
   db: Db,
   transition: Transition,
   id: string,
-  userId: string
+  userId?: string
 ) {
   const now = new Date()
   const parties = await findParties(db, id)
 
   if (!parties) return refused(404, 'NOT_FOUND', '找不到這筆合作')
-  if (sideOf(parties, userId) !== transition.by) {
+  if (
+    (userId === undefined ? 'system' : sideOf(parties, userId)) !==
+    transition.by
+  ) {
     return refused(403, 'FORBIDDEN', '沒有權限')
   }
 
   const conflict = conflictOf(transition, parties.engagement, now)
-  if (conflict) return refused(409, 'INVALID_STATE', conflict)
+  if (conflict) return refused(409, conflict.code, conflict.message)
 
   // The check above is read before the batch, and the status can change in
   // between: a second press, the deadline job. So the event goes first, only
@@ -144,7 +176,10 @@ export async function runTransition(
                 eq(engagements.id, id),
                 eq(engagements.status, transition.from),
                 transition.before &&
-                  gt(engagements[transition.before.column], now)
+                  gt(engagements[transition.before.column], now),
+                transition.once && isNull(engagements[transition.once.column]),
+                transition.needs &&
+                  isNotNull(engagements[transition.needs.column])
               )
             )
         )
@@ -158,7 +193,7 @@ export async function runTransition(
       db
         .update(engagements)
         .set({
-          ...transition.set?.(now),
+          ...transition.set?.(now, parties),
           status: transition.to,
           updatedAt: now,
         })
@@ -187,12 +222,10 @@ export async function runTransition(
   // Nothing was written: something changed after the check above
   if (!event) {
     const latest = await findParties(db, id)
-    return refused(
-      409,
-      'INVALID_STATE',
-      (latest && conflictOf(transition, latest.engagement, now)) ||
-        transition.notAllowed
-    )
+    const conflict = latest && conflictOf(transition, latest.engagement, now)
+    return conflict
+      ? refused(409, conflict.code, conflict.message)
+      : refused(409, 'INVALID_STATE', transition.notAllowed)
   }
 
   const engagement = await findEngagement(db, id)
