@@ -12,6 +12,13 @@
       "migrations_dir": "drizzle",
     },
   ],
+  // Report attachments; the Worker reads and writes them, there is no public URL
+  "r2_buckets": [
+    {
+      "binding": "ATTACHMENTS",
+      "bucket_name": "testmate-attachments",
+    },
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
@@ -40,6 +47,13 @@
           "database_name": "testmate-dev",
           "database_id": "97ee33d9-4b87-4aa1-a87c-6152f2ff12c6",
           "migrations_dir": "drizzle",
+        },
+      ],
+      // Not inherited from the top level either
+      "r2_buckets": [
+        {
+          "binding": "ATTACHMENTS",
+          "bucket_name": "testmate-attachments-dev",
         },
       ],
       "routes": [

@@ -441,6 +441,7 @@ export const ownerReports: Record<
     amount: 'NT$ 800',
     items: [
       {
+        id: 'o-r1',
         title: '填寫試算表單並送出',
         steps: '填入 35 歲、男性、保額 100 萬、20 年期，按「開始試算」',
         result: '兩個瀏覽器都正常送出並顯示結果頁',
@@ -448,6 +449,7 @@ export const ownerReports: Record<
         bugRef: '',
       },
       {
+        id: 'o-r2',
         title: '欄位未填時的錯誤提示',
         steps: '不填年齡直接按「開始試算」',
         result: 'Chrome 顯示提示；Edge 的提示文字和輸入框重疊',
@@ -455,6 +457,7 @@ export const ownerReports: Record<
         bugRef: '02，Edge 才會發生',
       },
       {
+        id: 'o-r3',
         title: '試算結果金額',
         steps: '用同一組條件在 Chrome 和 Edge 各試算一次',
         result: 'Chrome 年繳 NT$ 18,240；Edge 顯示 NT$ 18,24',
@@ -462,6 +465,7 @@ export const ownerReports: Record<
         bugRef: '01',
       },
       {
+        id: 'o-r4',
         title: '下載試算結果 PDF',
         steps: '在結果頁按「下載 PDF」',
         result: 'PDF 內容與畫面上的金額相同',
@@ -484,7 +488,7 @@ export const ownerReports: Record<
         original: '',
         languageIssue: '錯字',
         suggestion: '',
-        files: ['edge-result.png', 'chrome-result.png'],
+        files: [{ name: 'edge-result.png' }, { name: 'chrome-result.png' }],
       },
       {
         id: 'b2',
@@ -499,7 +503,7 @@ export const ownerReports: Record<
         original: '請輸入年齡（需介於 18 至 65 歲之間）',
         languageIssue: '文字被截斷',
         suggestion: '請輸入 18–65 歲的年齡',
-        files: ['edge-age-hint.png'],
+        files: [{ name: 'edge-age-hint.png' }],
       },
     ],
   },

@@ -3,6 +3,7 @@
 // Runtime types generated with workerd@1.20261103.1 2026-11-03 nodejs_compat
 interface __BaseEnv_Env {
 	DB: D1Database;
+	ATTACHMENTS: R2Bucket;
 	DATABASE_URL: string;
 	DATABASE_URL_UNPOOLED: string;
 	NEON_BRANCH: string;
@@ -15,6 +16,7 @@ declare namespace Cloudflare {
 	}
 	interface DevEnv {
 		DB: D1Database;
+		ATTACHMENTS: R2Bucket;
 		DATABASE_URL: string;
 		DATABASE_URL_UNPOOLED: string;
 		NEON_BRANCH: string;

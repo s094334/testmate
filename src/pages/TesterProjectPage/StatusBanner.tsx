@@ -194,7 +194,11 @@ export function StatusBanner({
       )}
       {project.status === 'TESTING' && !overdue && (
         <Link
-          to={`/tester/projects/${project.id}/report`}
+          to={
+            isMockJoinedProject(project.id)
+              ? `/tester/projects/${project.id}/report`
+              : `/tester/engagements/${project.id}/report`
+          }
           className="btn btn-primary tablet:inline-flex hidden min-w-40"
         >
           提交報告
