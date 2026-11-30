@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from './client'
-import type { Engagement, EngagementSummary, Nda } from './types'
+import type {
+  Attachment,
+  Engagement,
+  EngagementSummary,
+  Nda,
+  SaveReportBody,
+  TestReport,
+} from './types'
 
 export function useEngagements() {
   return useQuery({
@@ -81,6 +88,60 @@ export function useStartTesting(id: string) {
   return useMutation({
     mutationFn: () =>
       request<Engagement>(`/api/engagements/${id}/start`, { method: 'POST' }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+export function useReport(id: string) {
+  return useQuery({
+    queryKey: ['engagements', id, 'report'],
+    queryFn: () => request<TestReport>(`/api/engagements/${id}/report`),
+  })
+}
+
+// The page keeps what is typed; the saved report only goes into the cache,
+// so 已儲存 shows the time from the reply. On a failure the engagement is
+// read again: after a 409 it may no longer be TESTING, and the page leaves
+export function useSaveReport(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (body: SaveReportBody) =>
+      request<TestReport>(`/api/engagements/${id}/report`, {
+        method: 'PUT',
+        body,
+      }),
+    onSuccess: (report) =>
+      queryClient.setQueryData(['engagements', id, 'report'], report),
+    onError: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['engagements', id],
+        exact: true,
+      }),
+  })
+}
+
+export function useUploadAttachment(id: string) {
+  return useMutation({
+    mutationFn: (file: File) =>
+      request<Attachment>(`/api/engagements/${id}/attachments`, {
+        method: 'POST',
+        file,
+      }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useSubmitReport(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/submit-report`, {
+        method: 'POST',
+      }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['engagements'] }),
     onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),

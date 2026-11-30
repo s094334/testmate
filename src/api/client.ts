@@ -31,19 +31,32 @@ export class ApiError extends Error {
 //
 //   request<User>('/api/auth/session')
 //   request<User>('/api/auth/login', { method: 'POST', body: { email, password } })
+//   request<Attachment>('/api/engagements/…/attachments', { method: 'POST', file })
 //
+// A file is sent as it is, not as JSON or a form: API.md 27 takes the bytes
+// as the body and the name in X-File-Name, URL encoded for any language.
 // <User> is only a promise to TypeScript; nothing checks the real reply.
 export async function request<T>(
   path: string,
-  options: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown } = {}
+  options: {
+    method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+    body?: unknown
+    file?: File
+  } = {}
 ): Promise<T> {
   const response = await fetch(path, {
     method: options.method ?? 'GET',
-    headers:
-      options.body === undefined
+    headers: options.file
+      ? {
+          'Content-Type': options.file.type,
+          'X-File-Name': encodeURIComponent(options.file.name),
+        }
+      : options.body === undefined
         ? undefined
         : { 'Content-Type': 'application/json' },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body:
+      options.file ??
+      (options.body === undefined ? undefined : JSON.stringify(options.body)),
   })
 
   // A 204 has no body
