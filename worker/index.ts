@@ -13,6 +13,7 @@ import {
   selectApplication,
   selectApplicationRoute,
 } from './applications/select'
+import { getAttachment, getAttachmentRoute } from './attachments/get'
 import { getCompany, getCompanyRoute } from './auth/get-company'
 import { getProfile, getProfileRoute } from './auth/get-profile'
 import { getSession, getSessionRoute } from './auth/get-session'
@@ -35,6 +36,10 @@ import {
   simulatePaymentRoute,
 } from './engagements/simulate-payment'
 import { start, startRoute } from './engagements/start'
+import {
+  uploadAttachment,
+  uploadAttachmentRoute,
+} from './engagements/upload-attachment'
 import { checkOrigin } from './http/origin'
 import { fail, validationFailed } from './http/response'
 import { createProject, createProjectRoute } from './projects/create'
@@ -75,6 +80,8 @@ app.openapi(signNdaRoute, signNda)
 app.openapi(simulatePaymentRoute, simulatePayment)
 app.openapi(provideEnvironmentRoute, provideEnvironment)
 app.openapi(startRoute, start)
+app.openapi(uploadAttachmentRoute, uploadAttachment)
+app.openapi(getAttachmentRoute, getAttachment)
 app.openapi(listTagsRoute, listTags)
 
 app.notFound((c) => fail(c, 404, 'NOT_FOUND', '找不到這個 API'))
