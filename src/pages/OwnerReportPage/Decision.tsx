@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CheckIcon } from '@/components/icons/CheckIcon'
 import { ReturnIcon } from '@/components/icons/ReturnIcon'
-import { PassDialog } from './PassDialog'
 import { RejectDisputeDialog } from './RejectDisputeDialog'
 
 export function Decision({
   projectId,
   testerName,
-  amount,
   thirdRejection,
   canReject = true,
   busy,
@@ -17,7 +16,6 @@ export function Decision({
 }: {
   projectId: string
   testerName: string
-  amount: string
   thirdRejection: boolean
   // false leaves 退回修改 out: a real engagement after two rejections, as
   // the 3rd (a dispute) is not built yet
@@ -188,15 +186,20 @@ export function Decision({
             確認通過
           </button>
 
-          <PassDialog
-            open={passDialogOpen}
-            onOpenChange={setPassDialogOpen}
-            onConfirm={async () => {
-              if (!onPass || (await onPass())) setSent(true)
-            }}
-            testerName={testerName}
-            amount={amount}
-          />
+          {passDialogOpen && (
+            <ConfirmDialog
+              title="確定要通過這份報告嗎？"
+              busy={busy ?? false}
+              onClose={() => setPassDialogOpen(false)}
+              onConfirm={async () => {
+                const passed = !onPass || (await onPass())
+                setPassDialogOpen(false)
+                if (passed) setSent(true)
+              }}
+            >
+              確認後會扣除平台費撥款報酬給測試人員，專案狀態改為「已完成」，之後不能再退回修改。
+            </ConfirmDialog>
+          )}
         </div>
       )}
     </section>
