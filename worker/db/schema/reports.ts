@@ -273,7 +273,8 @@ export const reportSubmissionAttachments = sqliteTable(
 )
 
 // Every time the owner sent the report back (退回修改), with the reason
-// they wrote. No API gives it; it only goes into the email to the tester
+// they wrote. The tester reads them with the draft (API.md 28), and the
+// email to the tester carries the reason too
 export const reportRejections = sqliteTable(
   'report_rejections',
   {

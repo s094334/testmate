@@ -41,6 +41,7 @@ export function TesterReportPage() {
       projectName={project.name}
       ownerName={project.owner}
       deadline={detail.submitDeadline ?? null}
+      rejectionReason={null}
       draft={
         draft && {
           ...draft,
@@ -130,6 +131,11 @@ export function TesterEngagementReportPage() {
       projectName={engagement.project.name}
       ownerName={engagement.owner.company_name}
       deadline={engagement.report_due_at}
+      rejectionReason={
+        report.status === 'draft'
+          ? (report.rejections?.at(-1)?.reason ?? null)
+          : null
+      }
       draft={draftOf(report)}
       savedAt={report.saved_at ? savedTimeOf(new Date(report.saved_at)) : ''}
       saving={save.isPending || submit.isPending}

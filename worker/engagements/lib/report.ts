@@ -11,6 +11,7 @@ import {
   languageIssueTypes,
   reportIssueAttachments,
   reportIssues,
+  reportRejections,
   reportResultIssues,
   reportResults,
   reportStatuses,
@@ -71,6 +72,17 @@ export const testReportSchema = reportContentSchema.extend({
   submitted_at: z.iso.datetime().nullable(),
   // The number the tester's next new issue takes; null for the owner
   next_issue_no: z.int().nullable(),
+  // Every time the owner sent it back, the first one first; null for the
+  // owner, who wrote them
+  rejections: z
+    .array(
+      z.object({
+        no: z.int(),
+        reason: z.string(),
+        created_at: z.iso.datetime(),
+      })
+    )
+    .nullable(),
 })
 
 export type TestReport = z.infer<typeof testReportSchema>
@@ -115,16 +127,31 @@ export async function findDraft(
       saved_at: null,
       submitted_at: null,
       next_issue_no: 1,
+      rejections: [],
     }
   }
 
   const { report, submission } = row
+  const rejections = await db
+    .select({
+      no: reportRejections.no,
+      reason: reportRejections.reason,
+      createdAt: reportRejections.createdAt,
+    })
+    .from(reportRejections)
+    .where(eq(reportRejections.reportId, report.id))
+    .orderBy(asc(reportRejections.no))
   return {
     status: report.status,
     ...(await contentOf(db, report)),
     saved_at: report.savedAt?.toISOString() ?? null,
     submitted_at: submission?.submittedAt.toISOString() ?? null,
     next_issue_no: report.lastIssueNo + 1,
+    rejections: rejections.map((rejection) => ({
+      no: rejection.no,
+      reason: rejection.reason,
+      created_at: rejection.createdAt.toISOString(),
+    })),
   }
 }
 
@@ -145,6 +172,7 @@ export async function findShownReport(
     saved_at: null,
     submitted_at: row?.submission?.submittedAt.toISOString() ?? null,
     next_issue_no: null,
+    rejections: null,
   }
 }
 

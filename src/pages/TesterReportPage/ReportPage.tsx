@@ -15,6 +15,7 @@ export function ReportPage({
   projectName,
   ownerName,
   deadline,
+  rejectionReason,
   draft,
   savedAt,
   saving,
@@ -26,6 +27,8 @@ export function ReportPage({
   projectName: string
   ownerName: string
   deadline: string | null
+  // The owner's latest reason after sending it back; null if never
+  rejectionReason: string | null
   // Only read on the first render; undefined starts one empty row and one empty bug
   draft:
     | { env: string; items: ReportItem[]; bugs: ReportBug[]; nextBugNo: number }
@@ -216,6 +219,15 @@ export function ReportPage({
 
       {!submitted && (
         <div className="tablet:gap-8 flex flex-col gap-6">
+          {/* Written as on the owner's 已退回報告 */}
+          {rejectionReason && (
+            <div className="bg-page border-line flex w-full flex-col gap-1 rounded-md border px-4 py-3.5 text-left">
+              <span className="text-ink-subtle">需要修正的地方</span>
+              <p className="wrap-anywhere whitespace-pre-line">
+                {rejectionReason}
+              </p>
+            </div>
+          )}
           <section className="bg-surface border-ink tablet:px-8 tablet:py-6 flex flex-col gap-2 rounded-md border p-4">
             <label
               htmlFor="env"

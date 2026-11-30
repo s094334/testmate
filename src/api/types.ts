@@ -395,6 +395,8 @@ export type TestReport = {
   submitted_at: string | null
   // The number the next new bug takes; null for the owner
   next_issue_no: number | null
+  // Each time the owner sent it back, the first one first; null for the owner
+  rejections: { no: number; reason: string; created_at: string }[] | null
 }
 
 // Sent to PUT /api/engagements/{id}/report. It replaces the whole draft
