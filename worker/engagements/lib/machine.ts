@@ -30,7 +30,8 @@ type Transition = {
   // A deadline the transition must come before; from that moment the
   // deadline job (phase 9) takes the engagement elsewhere
   before?: {
-    column: 'ndaDueAt' | 'paymentDueAt' | 'startDueAt' | 'reportDueAt'
+    column:
+      'ndaDueAt' | 'paymentDueAt' | 'startDueAt' | 'reportDueAt' | 'reviewDueAt'
     passed: string
     // INVALID_STATE when left out
     code?: 'REPORT_OVERDUE'
@@ -44,10 +45,12 @@ type Transition = {
     code: 'ENVIRONMENT_NOT_PROVIDED'
     missing: string
   }
-  // Columns changed along with the status
+  // Columns changed along with the status. The engagement is as read before
+  // the batch
   set?: (
     now: Date,
-    project: { reportDays: number; endDate: string }
+    project: { reportDays: number; endDate: string },
+    engagement: EngagementRow
   ) => Partial<typeof engagements.$inferInsert>
   // Other rows written in the same batch. Each one has to hold `happened`,
   // so it is written only when the transition is
@@ -145,6 +148,33 @@ export const transitions = {
           new Date(`${project.endDate}T15:59:59.000Z`).getTime()
         )
       ),
+    }),
+  },
+  // Past review_due_at the deadline job (phase 9, not there yet) approves
+  // it; the owner may still approve first, the outcome is the same.
+  // Without the ledger yet, nothing is paid out: no payout or platform fee
+  // is written, as with fund. TODO: pay out in the same batch (phase 7)
+  approve: {
+    from: 'SUBMITTED',
+    to: 'COMPLETED',
+    by: 'owner',
+    notAllowed: '這筆合作目前不能驗收',
+    set: (now) => ({ ratingDueAt: new Date(now.getTime() + 7 * day) }),
+  },
+  // The 1st and 2nd time. The rejection itself and the report back to
+  // draft are added by worker/engagements/reject.ts as alsoWrite. The 3rd,
+  // SUBMITTED → DISPUTED with rejection_count kept at 2, is refused until
+  // disputes are built (API.md 30, 31 and the Dispute table); add it here
+  // as its own transition then
+  reject: {
+    from: 'SUBMITTED',
+    to: 'TESTING',
+    by: 'owner',
+    notAllowed: '這筆合作目前不能退回報告',
+    before: { column: 'reviewDueAt', passed: '已經超過驗收期限' },
+    set: (now, project, engagement) => ({
+      reportDueAt: new Date(now.getTime() + project.reportDays * day),
+      rejectionCount: engagement.rejectionCount + 1,
     }),
   },
 } satisfies Record<string, Transition>
@@ -265,7 +295,7 @@ export async function runTransition(
       db
         .update(engagements)
         .set({
-          ...transition.set?.(now, parties),
+          ...transition.set?.(now, parties, parties.engagement),
           status: transition.to,
           updatedAt: now,
         })
