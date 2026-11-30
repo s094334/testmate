@@ -246,6 +246,14 @@ export function ReportPage({
               type="text"
               value={env}
               onChange={(event) => setEnv(event.target.value)}
+              // Fills in each bug still without an environment, such as BUG 01
+              // made before this was typed; one already filled stays as it is
+              onBlur={() => {
+                if (!env.trim()) return
+                setBugs((current) =>
+                  current.map((bug) => (bug.env.trim() ? bug : { ...bug, env }))
+                )
+              }}
               placeholder="例：iPhone 15、iOS 18.1、App 1.2.0"
               className={`bg-surface min-h-12 w-full rounded-md px-3 ${tried && !env.trim() ? 'border-status-dispute-text border-2' : 'border-line-input border'}`}
             />
