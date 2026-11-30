@@ -396,7 +396,9 @@ export const joinedProjectDetails: Record<
 
 // One row of 測試結果, all filled in by the tester.
 // bugRef: the related bugs as typed by the tester, e.g. 01、03 (only when pass is false)
+// id: made when the row is added; a real engagement keeps it from the first save on
 export type ReportItem = {
+  id: string
   title: string
   steps: string
   result: string
@@ -420,8 +422,12 @@ export type ReportBug = {
   original: string
   languageIssue: '錯字' | '翻譯不自然' | '文字被截斷'
   suggestion: string
-  files: string[]
+  files: ReportFile[]
 }
+
+// A screenshot or video on a bug. id: on a real engagement, the uploaded
+// file's id; the mock projects only have the name
+export type ReportFile = { id?: string; name: string }
 
 // Saved report drafts, by project id. A TESTING project without one starts
 // with one empty row and one empty bug.
@@ -433,6 +439,7 @@ export const reportDrafts: Record<
     env: '',
     items: [
       {
+        id: 'p7-r1',
         title: '依日期與地點搜尋課程',
         steps: '選擇 11/25、信義區，搜尋瑜伽課程',
         result: '列出 6 堂課，時間與地點都正確',
@@ -440,6 +447,7 @@ export const reportDrafts: Record<
         bugRef: '',
       },
       {
+        id: 'p7-r2',
         title: '預約一堂課',
         steps: '選一堂還有空位的課，按「預約」後再按「確認」',
         result: '按下確認後 App 閃退，重新開啟後沒有預約紀錄',
@@ -447,6 +455,7 @@ export const reportDrafts: Record<
         bugRef: '01、02',
       },
       {
+        id: 'p7-r3',
         title: '額滿課程加入候補',
         steps: '',
         result: '',
@@ -454,6 +463,7 @@ export const reportDrafts: Record<
         bugRef: '',
       },
       {
+        id: 'p7-r4',
         title: '取消預約',
         steps: '',
         result: '',
@@ -461,6 +471,7 @@ export const reportDrafts: Record<
         bugRef: '',
       },
       {
+        id: 'p7-r5',
         title: '上課前一小時的提醒通知',
         steps: '',
         result: '',
@@ -483,7 +494,7 @@ export const reportDrafts: Record<
         original: '',
         languageIssue: '錯字',
         suggestion: '',
-        files: ['crash-01.mp4'],
+        files: [{ name: 'crash-01.mp4' }],
       },
       {
         id: 'b2',
@@ -498,7 +509,7 @@ export const reportDrafts: Record<
         original: '確定要預約這堂課程程嗎？',
         languageIssue: '錯字',
         suggestion: '確定要預約這堂課程嗎？',
-        files: ['confirm-dialog.png'],
+        files: [{ name: 'confirm-dialog.png' }],
       },
     ],
     savedAt: '2026/11/21 17:20',

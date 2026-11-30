@@ -340,3 +340,88 @@ export type CreateProjectBody = {
   success_criteria: string
   special_requirements: string
 }
+
+// A file uploaded with POST /api/engagements/{id}/attachments. The file
+// itself is at /api/attachments/{id}
+export type Attachment = {
+  id: string
+  file_name: string
+  mime_type:
+    | 'image/png'
+    | 'image/jpeg'
+    | 'image/webp'
+    | 'video/mp4'
+    | 'video/webm'
+    | 'video/quicktime'
+  size: number
+}
+
+export type IssueType =
+  'bug' | 'localization' | 'suggestion' | 'ux' | 'performance' | 'other'
+export type IssueSeverity = 'critical' | 'major' | 'normal' | 'minor'
+export type IssueFrequency = 'always' | 'sometimes' | 'hard_to_reproduce'
+export type LanguageIssueType = 'typo' | 'truncated' | 'unnatural'
+
+// API.md `TestReport`, from GET and PUT /api/engagements/{id}/report.
+// The tester gets the draft; the owner the latest submission
+export type TestReport = {
+  status: 'draft' | 'submitted'
+  environment: string | null
+  results: {
+    id: string
+    title: string | null
+    steps: string | null
+    actual_result: string | null
+    result: 'pass' | 'fail' | null
+    issue_nos: number[]
+  }[]
+  issues: {
+    id: string
+    no: number
+    type: IssueType
+    severity: IssueSeverity
+    frequency: IssueFrequency
+    title: string | null
+    environment: string | null
+    steps: string | null
+    screen_location: string | null
+    original_text: string | null
+    language_issue_type: LanguageIssueType | null
+    suggested_text: string | null
+    attachments: Attachment[]
+    created_at: string
+  }[]
+  saved_at: string | null
+  submitted_at: string | null
+  // The number the next new bug takes; null for the owner
+  next_issue_no: number | null
+  // Each time the owner sent it back, the first one first; null for the owner
+  rejections: { no: number; reason: string; created_at: string }[] | null
+}
+
+// Sent to PUT /api/engagements/{id}/report. It replaces the whole draft
+export type SaveReportBody = {
+  environment: string
+  results: {
+    id: string
+    title: string
+    steps: string
+    actual_result: string
+    result: 'pass' | 'fail' | null
+    issue_nos: number[]
+  }[]
+  issues: {
+    no: number
+    type: IssueType
+    severity: IssueSeverity
+    frequency: IssueFrequency
+    title: string
+    environment: string
+    steps: string
+    screen_location: string
+    original_text: string
+    language_issue_type: LanguageIssueType
+    suggested_text: string
+    attachment_ids: string[]
+  }[]
+}

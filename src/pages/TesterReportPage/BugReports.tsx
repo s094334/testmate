@@ -8,11 +8,15 @@ export function BugReports({
   setBugs,
   addBug,
   tried,
+  uploading,
+  addFiles,
 }: {
   bugs: ReportBug[]
   setBugs: (bugs: ReportBug[]) => void
   addBug: () => void
   tried: boolean
+  uploading: { key: string; bugId: string; name: string }[]
+  addFiles: (bugId: string, files: File[]) => void
 }) {
   function update(index: number, patch: Partial<ReportBug>) {
     setBugs(
@@ -26,8 +30,8 @@ export function BugReports({
         <h2 className="text-subheading tablet:text-heading">回報 bug</h2>
       </div>
       <p className="text-ink-subtle">
-        測試項目選「不通過」時，在旁邊填上相關的 bug 編號，當同個項目有好幾個
-        bug 時，可以填多個編號。
+        測試項目選「不通過」時，請在旁邊填上關聯的 bug 編號。如果有多個
+        bug，可以填寫多個編號。
       </p>
 
       {bugs.map((bug, index) => {
@@ -301,12 +305,22 @@ export function BugReports({
                 {bug.type === '語言' ? '位置截圖' : '截圖或錄影'}
               </span>
               <div className="flex flex-wrap items-center gap-2">
-                {bug.files.map((name, fileIndex) => (
+                {bug.files.map((file, fileIndex) => (
                   <span
                     key={fileIndex}
                     className="border-line bg-page inline-flex min-w-0 items-center gap-1 rounded-md border pl-3 wrap-anywhere"
                   >
-                    {name}
+                    {file.id ? (
+                      <a
+                        href={`/api/attachments/${file.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {file.name}
+                      </a>
+                    ) : (
+                      file.name
+                    )}
                     <button
                       type="button"
                       onClick={() =>
@@ -319,25 +333,29 @@ export function BugReports({
                       className="hover:bg-platform-soft inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-full transition duration-150 ease-out"
                     >
                       <CloseIcon />
-                      <span className="sr-only">移除 {name}</span>
+                      <span className="sr-only">移除 {file.name}</span>
                     </button>
                   </span>
                 ))}
-                <label className="text-ink-muted bg-surface has-focus-visible:outline-ink tablet:order-none tablet:basis-auto tablet:justify-start border-line-input order-first inline-flex min-h-12 basis-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed px-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+                {uploading
+                  .filter((file) => file.bugId === bug.id)
+                  .map((file) => (
+                    <span
+                      key={file.key}
+                      className="border-line bg-page text-ink-muted inline-flex min-h-11 min-w-0 items-center rounded-md border px-3 wrap-anywhere"
+                    >
+                      {file.name}
+                    </span>
+                  ))}
+                <label
+                  className={`text-ink-muted bg-surface has-focus-visible:outline-ink tablet:order-none tablet:basis-auto tablet:justify-start order-first inline-flex min-h-12 basis-full cursor-pointer items-center justify-center gap-1.5 rounded-md border-dashed px-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${tried && bug.files.length === 0 ? 'border-status-dispute-text border-2' : 'border-line-input border'}`}
+                >
                   <input
                     type="file"
                     multiple
                     accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime"
                     onChange={(event) => {
-                      update(index, {
-                        files: [
-                          ...bug.files,
-                          ...Array.from(
-                            event.target.files ?? [],
-                            (file) => file.name
-                          ),
-                        ],
-                      })
+                      addFiles(bug.id, Array.from(event.target.files ?? []))
                       event.target.value = ''
                     }}
                     className="sr-only"
@@ -346,6 +364,11 @@ export function BugReports({
                   上傳
                 </label>
               </div>
+              {tried && bug.files.length === 0 && (
+                <span className="text-status-dispute-text">
+                  請至少上傳一個截圖或錄影
+                </span>
+              )}
             </div>
           </section>
         )

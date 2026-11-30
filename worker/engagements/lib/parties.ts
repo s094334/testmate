@@ -5,12 +5,14 @@ import { engagements, projects } from '../../db/schema'
 export type Side = 'owner' | 'tester'
 
 // The engagement with its project's owner: enough to tell who is asking.
-// report_days is here for 開始測試, which works out report_due_at from it
+// report_days is here for 開始測試, which works out report_due_at from it,
+// and end_date for 送出報告, which works out review_due_at
 export async function findParties(db: Db, id: string) {
   const [row] = await db
     .select({
       ownerId: projects.ownerId,
       reportDays: projects.reportDays,
+      endDate: projects.endDate,
       engagement: engagements,
     })
     .from(engagements)
