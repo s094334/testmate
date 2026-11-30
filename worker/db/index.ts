@@ -69,14 +69,27 @@ export function insertWhere<T extends SQLiteTable>(
 }
 
 // D1 errors have no error code or constraint name, only a message such as
-// "UNIQUE constraint failed: users.email: SQLITE_CONSTRAINT". A failed batch
+// "UNIQUE constraint failed: users.email: SQLITE_CONSTRAINT" or "NOT NULL
+// constraint failed: test_reports.engagement_id: SQLITE_CONSTRAINT". A failed batch
 // throws the D1 error itself; a single query wraps it in DrizzleQueryError.cause.
 export function isUniqueViolation(err: unknown, column: SQLiteColumn) {
+  return isViolation(err, 'UNIQUE', column)
+}
+
+export function isNotNullViolation(err: unknown, column: SQLiteColumn) {
+  return isViolation(err, 'NOT NULL', column)
+}
+
+function isViolation(
+  err: unknown,
+  constraint: 'UNIQUE' | 'NOT NULL',
+  column: SQLiteColumn
+) {
   return [err, err instanceof Error ? err.cause : null].some(
     (e) =>
       e instanceof Error &&
       e.message.includes(
-        `UNIQUE constraint failed: ${getTableName(column.table)}.${column.name}`
+        `${constraint} constraint failed: ${getTableName(column.table)}.${column.name}`
       )
   )
 }
