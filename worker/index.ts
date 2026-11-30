@@ -25,11 +25,13 @@ import { saveCompany, saveCompanyRoute } from './auth/save-company'
 import { saveProfile, saveProfileRoute } from './auth/save-profile'
 import { getEngagement, getEngagementRoute } from './engagements/get'
 import { getNda, getNdaRoute } from './engagements/get-nda'
+import { getReport, getReportRoute } from './engagements/get-report'
 import { listEngagements, listEngagementsRoute } from './engagements/list'
 import {
   provideEnvironment,
   provideEnvironmentRoute,
 } from './engagements/provide-environment'
+import { saveReport, saveReportRoute } from './engagements/save-report'
 import { signNda, signNdaRoute } from './engagements/sign-nda'
 import {
   simulatePayment,
@@ -42,6 +44,7 @@ import {
 } from './engagements/upload-attachment'
 import { checkOrigin } from './http/origin'
 import { fail, validationFailed } from './http/response'
+import { listIssues, listIssuesRoute } from './issues/list'
 import { createProject, createProjectRoute } from './projects/create'
 import { getProject, getProjectRoute } from './projects/get'
 import { listProjects, listProjectsRoute } from './projects/list'
@@ -82,6 +85,9 @@ app.openapi(provideEnvironmentRoute, provideEnvironment)
 app.openapi(startRoute, start)
 app.openapi(uploadAttachmentRoute, uploadAttachment)
 app.openapi(getAttachmentRoute, getAttachment)
+app.openapi(getReportRoute, getReport)
+app.openapi(saveReportRoute, saveReport)
+app.openapi(listIssuesRoute, listIssues)
 app.openapi(listTagsRoute, listTags)
 
 app.notFound((c) => fail(c, 404, 'NOT_FOUND', '找不到這個 API'))
