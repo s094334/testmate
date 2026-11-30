@@ -1,57 +1,30 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { CheckIcon } from '@/components/icons/CheckIcon'
+import { ApiError } from '@/api/client'
+import {
+  useEngagement,
+  useReport,
+  useSaveReport,
+  useSubmitReport,
+  useUploadAttachment,
+} from '@/api/engagements'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
+import { toast } from '@/components/ui/toast'
 import {
   joinedProjectDetails,
   joinedProjects,
   reportDrafts,
-  type ReportBug,
-  type ReportItem,
 } from '@/data/tester'
-import { Countdown } from '@/pages/TesterProjectPage/Countdown'
-import { BugReports } from './BugReports'
-import { SubmitDialog } from './SubmitDialog'
-import { TestResults } from './TestResults'
+import { bodyOf, draftOf } from './codes'
+import { ReportPage } from './ReportPage'
 
+// The mock projects, /tester/projects/:id/report
 export function TesterReportPage() {
   const { id = '' } = useParams()
   const project = joinedProjects.find((joined) => joined.id === id)
   const detail = joinedProjectDetails[id]
   const draft = reportDrafts[id]
-  const [env, setEnv] = useState(draft?.env ?? '')
-  const [items, setItems] = useState<ReportItem[]>(
-    draft?.items ?? [
-      { title: '', steps: '', result: '', pass: null, bugRef: '' },
-    ]
-  )
-  const [bugs, setBugs] = useState<ReportBug[]>(
-    () =>
-      draft?.bugs ?? [
-        {
-          id: crypto.randomUUID(),
-          no: 1,
-          type: 'Bug',
-          title: '',
-          env: '',
-          steps: '',
-          priority: '一般',
-          frequency: '每次都會發生',
-          location: '',
-          original: '',
-          languageIssue: '錯字',
-          suggestion: '',
-          files: [],
-        },
-      ]
-  )
-  const [nextBugNo, setNextBugNo] = useState(() =>
-    draft ? Math.max(0, ...draft.bugs.map((bug) => bug.no)) + 1 : 2
-  )
   const [savedAt, setSavedAt] = useState(draft?.savedAt ?? '')
-  const [tried, setTried] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-  const [submitDialogOpen, setSubmitDialogOpen] = useState(false)
   const [now] = useState(() => Date.now())
 
   if (!project || !detail) return <Navigate to="/tester" replace />
@@ -62,182 +35,185 @@ export function TesterReportPage() {
     return <Navigate to={`/tester/projects/${id}`} replace />
   }
 
-  const missing =
-    !env.trim() ||
-    items.some(
-      (item) =>
-        item.pass === null ||
-        (item.pass === false && !item.bugRef.trim()) ||
-        !item.title.trim() ||
-        !item.steps.trim() ||
-        !item.result.trim()
-    ) ||
-    bugs.some((bug) =>
-      bug.type === '語言'
-        ? !bug.location.trim() || !bug.original.trim() || !bug.suggestion.trim()
-        : !bug.title.trim() || !bug.env.trim() || !bug.steps.trim()
+  return (
+    <ReportPage
+      projectPath={`/tester/projects/${id}`}
+      projectName={project.name}
+      ownerName={project.owner}
+      deadline={detail.submitDeadline ?? null}
+      draft={
+        draft && {
+          ...draft,
+          nextBugNo: Math.max(0, ...draft.bugs.map((bug) => bug.no)) + 1,
+        }
+      }
+      savedAt={savedAt}
+      saving={false}
+      onSave={() => {
+        setSavedAt(savedTimeOf(new Date()))
+      }}
+      onSubmit={async () => true}
+      upload={async (file) => ({ name: file.name })}
+    />
+  )
+}
+
+// 2026/11/21 17:20, Taiwan time. hourCycle rather than hour12: false, which
+// some browsers show as 24:05 just after midnight
+function savedTimeOf(date: Date) {
+  return date.toLocaleString('zh-TW', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+}
+
+// A real engagement, /tester/engagements/:id/report. 繳交測試報告 saves the
+// draft first, as API.md 35 sends the draft as last saved
+export function TesterEngagementReportPage() {
+  const { id = '' } = useParams()
+  const engagementQuery = useEngagement(id)
+  const reportQuery = useReport(id)
+  const save = useSaveReport(id)
+  const submit = useSubmitReport(id)
+  const upload = useUploadAttachment(id)
+  // isPending only shows on the next render, and a second press can come first
+  const sending = useRef(false)
+  const engagement = engagementQuery.data
+  const report = reportQuery.data
+  const error = engagementQuery.error ?? reportQuery.error
+
+  if (!engagement || !report) {
+    return (
+      <div className="max-w-page tablet:px-6 tablet:gap-6 desktop:pt-12 desktop:pb-16 mx-auto flex w-full flex-col gap-5 px-4 pt-6 pb-12">
+        <Link
+          to={`/tester/engagements/${id}`}
+          className="link inline-flex min-h-11 items-center gap-1.5 self-start"
+        >
+          <ChevronDownIcon className="rotate-90" />
+          上一頁
+        </Link>
+
+        <div className="bg-surface border-ink rounded-md border">
+          <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
+            {!error
+              ? '載入中…'
+              : error instanceof ApiError &&
+                  [400, 403, 404].includes(error.status)
+                ? '找不到這個專案。'
+                : '專案載入失敗，請重新整理再試一次。'}
+          </p>
+        </div>
+      </div>
     )
-
-  function save() {
-    const now = new Date()
-    setSavedAt(
-      `今天 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-    )
   }
 
-  function addBug() {
-    setBugs([
-      ...bugs,
-      {
-        id: crypto.randomUUID(),
-        no: nextBugNo,
-        type: 'Bug',
-        title: '',
-        env,
-        steps: '',
-        priority: '一般',
-        frequency: '每次都會發生',
-        location: '',
-        original: '',
-        languageIssue: '錯字',
-        suggestion: '',
-        files: [],
-      },
-    ])
-    setNextBugNo(nextBugNo + 1)
-  }
-
-  function openSubmitDialog() {
-    if (missing) return setTried(true)
-    setSubmitDialogOpen(true)
-  }
-
-  function confirmSubmit() {
-    setTried(false)
-    setSubmitted(true)
-    window.scrollTo({ top: 0 })
+  // Not TESTING (yet, or any more). Past report_due_at stays: API.md 29
+  // still saves an overdue draft. Not after sending from here either: the
+  // page shows 已繳交測試報告 while the engagement read again is SUBMITTED
+  if (
+    engagement.status !== 'TESTING' &&
+    !save.isPending &&
+    !submit.isPending &&
+    !submit.data
+  ) {
+    return <Navigate to={`/tester/engagements/${id}`} replace />
   }
 
   return (
-    <div className="max-w-page tablet:px-6 tablet:gap-6 desktop:pt-12 desktop:pb-16 mx-auto flex w-full flex-col gap-5 px-4 pt-6 pb-12">
-      <Link
-        to={`/tester/projects/${id}`}
-        className="link inline-flex min-h-11 items-center gap-1.5 self-start"
-      >
-        <ChevronDownIcon className="rotate-90" />
-        上一頁
-      </Link>
+    <ReportPage
+      projectPath={`/tester/engagements/${id}`}
+      projectName={engagement.project.name}
+      ownerName={engagement.owner.company_name}
+      deadline={engagement.report_due_at}
+      draft={draftOf(report)}
+      savedAt={report.saved_at ? savedTimeOf(new Date(report.saved_at)) : ''}
+      saving={save.isPending || submit.isPending}
+      onSave={async (env, items, bugs) => {
+        if (sending.current) return
+        sending.current = true
+        try {
+          await save.mutateAsync(bodyOf(env, items, bugs))
+        } catch (error) {
+          toast.add({
+            title:
+              error instanceof ApiError
+                ? error.message
+                : '無法連線，請稍後再試',
+            timeout: 4000,
+          })
+        } finally {
+          sending.current = false
+        }
+      }}
+      onSubmit={async (env, items, bugs) => {
+        if (sending.current) return false
+        sending.current = true
+        try {
+          await save.mutateAsync(bodyOf(env, items, bugs))
+          await submit.mutateAsync()
+          return true
+        } catch (error) {
+          // REPORT_INCOMPLETE lists everything still missing, each saying
+          // where; the first 5 fit in a toast
+          toast.add({
+            title:
+              error instanceof ApiError && error.code === 'REPORT_INCOMPLETE'
+                ? `${error.message}：${error.details
+                    .slice(0, 5)
+                    .map((detail) => detail.message)
+                    .join('、')}${error.details.length > 5 ? '…' : ''}`
+                : error instanceof ApiError
+                  ? error.message
+                  : '無法連線，請稍後再試',
+            timeout:
+              error instanceof ApiError && error.code === 'REPORT_INCOMPLETE'
+                ? 8000
+                : 4000,
+          })
+          return false
+        } finally {
+          sending.current = false
+        }
+      }}
+      upload={async (file) => {
+        // Checked here too: past 100 MB the request never reaches the
+        // Worker, and the reply would not say why
+        const message = ![
+          'image/png',
+          'image/jpeg',
+          'image/webp',
+          'video/mp4',
+          'video/webm',
+          'video/quicktime',
+        ].includes(file.type)
+          ? '只能上傳圖片或影片'
+          : file.size > 95 * 1024 * 1024
+            ? '檔案不能超過 95 MB'
+            : null
+        if (message) {
+          toast.add({ title: message, timeout: 4000 })
+          return null
+        }
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="min-w-0 text-[32px] leading-[1.3] font-bold">
-            提交測試報告
-          </h1>
-          {detail.submitDeadline && (
-            <Countdown
-              label="提交期限"
-              deadline={detail.submitDeadline}
-              className="tablet:items-end tablet:text-right flex flex-none flex-col"
-            />
-          )}
-        </div>
-        <p className="text-ink-muted">
-          {project.name}、{project.owner}、依測試說明回報
-        </p>
-      </div>
-
-      {!submitted && (
-        <div className="tablet:gap-8 flex flex-col gap-6">
-          <section className="bg-surface border-ink tablet:px-8 tablet:py-6 flex flex-col gap-2 rounded-md border p-4">
-            <label
-              htmlFor="env"
-              className="text-subheading tablet:text-heading"
-            >
-              測試環境
-              <span className="text-status-dispute-text text-required ml-1.5">
-                必填
-              </span>
-            </label>
-            <p className="text-ink-subtle">
-              依序填寫裝置、系統版本、App 版本，用「、」隔開
-            </p>
-            <input
-              id="env"
-              type="text"
-              value={env}
-              onChange={(event) => setEnv(event.target.value)}
-              placeholder="例：iPhone 15、iOS 18.1、App 1.2.0"
-              className={`bg-surface min-h-12 w-full rounded-md px-3 ${tried && !env.trim() ? 'border-status-dispute-text border-2' : 'border-line-input border'}`}
-            />
-          </section>
-
-          <TestResults
-            items={items}
-            setItems={setItems}
-            bugCount={bugs.length}
-            tried={tried}
-          />
-
-          <BugReports
-            bugs={bugs}
-            setBugs={setBugs}
-            addBug={addBug}
-            tried={tried}
-          />
-
-          {tried && missing && (
-            <p className="text-status-dispute-text">
-              還有欄位沒填完：測試環境、每個測試結果的項目、步驟、結果與通過與否（不通過要填相關
-              bug），以及每個 bug 的必填欄位都要填寫。
-            </p>
-          )}
-
-          <div className="border-line tablet:justify-end flex flex-wrap items-center gap-4 border-t pt-4">
-            {savedAt && (
-              <span className="text-ink-muted tablet:basis-auto inline-flex basis-full items-center gap-1.5">
-                <CheckIcon className="text-tester-strong size-4.5" />
-                已儲存、{savedAt}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={save}
-              className="btn btn-secondary tablet:min-w-50 tablet:flex-none min-w-30 flex-1 px-4"
-            >
-              儲存
-            </button>
-            <button
-              type="button"
-              onClick={openSubmitDialog}
-              className="btn btn-primary tablet:min-w-50 tablet:flex-none min-w-30 flex-1 px-4"
-            >
-              繳交測試報告
-            </button>
-          </div>
-
-          <SubmitDialog
-            open={submitDialogOpen}
-            onOpenChange={setSubmitDialogOpen}
-            onConfirm={confirmSubmit}
-          />
-        </div>
-      )}
-
-      {submitted && (
-        <section className="bg-surface border-ink tablet:px-8 flex flex-col items-center gap-3 rounded-md border px-4 py-12 text-center">
-          <span className="bg-tester border-ink flex size-14 items-center justify-center rounded-full border-2">
-            <CheckIcon className="size-7" />
-          </span>
-          <h2 className="text-section-title">已繳交測試報告</h2>
-          <p className="text-ink-muted">待負責人逐項驗收報告。</p>
-          <Link
-            to={`/tester/projects/${id}`}
-            className="btn btn-secondary mt-2"
-          >
-            回到專案頁
-          </Link>
-        </section>
-      )}
-    </div>
+        try {
+          const attachment = await upload.mutateAsync(file)
+          return { id: attachment.id, name: attachment.file_name }
+        } catch (error) {
+          toast.add({
+            title:
+              error instanceof ApiError
+                ? error.message
+                : '無法連線，請稍後再試',
+            timeout: 4000,
+          })
+          return null
+        }
+      }}
+    />
   )
 }

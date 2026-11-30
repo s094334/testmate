@@ -25,7 +25,10 @@ import {
   TesterProjectPage,
 } from '@/pages/TesterProjectPage'
 import { TesterExplorePage } from '@/pages/TesterExplorePage'
-import { TesterReportPage } from '@/pages/TesterReportPage'
+import {
+  TesterEngagementReportPage,
+  TesterReportPage,
+} from '@/pages/TesterReportPage'
 
 function App() {
   return (
@@ -57,6 +60,10 @@ function App() {
             element={<TesterEngagementNdaPage />}
           />
           <Route path="projects/:id/nda" element={<TesterNdaPage />} />
+          <Route
+            path="engagements/:id/report"
+            element={<TesterEngagementReportPage />}
+          />
           <Route path="projects/:id/report" element={<TesterReportPage />} />
         </Route>
         <Route path="owner" element={<OwnerLayout />}>

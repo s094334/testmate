@@ -75,7 +75,7 @@ export function TestResults({
 
           return (
             <div
-              key={index}
+              key={item.id}
               className={`bg-surface border-ink desktop:grid desktop:grid-cols-[48px_1.1fr_2fr_2fr_220px_44px] desktop:items-start desktop:gap-4 desktop:rounded-none desktop:border-0 desktop:px-6 desktop:py-4 flex flex-col gap-3 rounded-md border p-4 ${index > 0 ? 'desktop:border-line desktop:border-t' : ''}`}
             >
               <div className="desktop:contents flex items-center gap-3">
@@ -221,6 +221,7 @@ export function TestResults({
           setItems([
             ...items,
             {
+              id: crypto.randomUUID(),
               title: '',
               steps: '',
               result: '',

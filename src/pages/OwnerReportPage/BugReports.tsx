@@ -96,19 +96,19 @@ export function BugReports({ bugs }: { bugs: ReportBug[] }) {
                 <span className="text-ink-subtle">
                   {bug.type === '語言' ? '位置截圖' : '截圖或錄影'}
                 </span>
-                {bug.files.map((name) => (
+                {bug.files.map((file) => (
                   <div
-                    key={name}
+                    key={file.name}
                     className="bg-page border-line flex items-center justify-between gap-3 rounded-md border py-2 pr-2 pl-3.5"
                   >
-                    <span className="min-w-0 wrap-anywhere">{name}</span>
+                    <span className="min-w-0 wrap-anywhere">{file.name}</span>
                     <button
                       type="button"
                       className="btn btn-secondary min-h-10 flex-none px-3.5"
                     >
                       <DownloadIcon />
                       下載
-                      <span className="sr-only">{name}</span>
+                      <span className="sr-only">{file.name}</span>
                     </button>
                   </div>
                 ))}
