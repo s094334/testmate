@@ -38,6 +38,7 @@ import {
   simulatePaymentRoute,
 } from './engagements/simulate-payment'
 import { start, startRoute } from './engagements/start'
+import { submitReport, submitReportRoute } from './engagements/submit-report'
 import {
   uploadAttachment,
   uploadAttachmentRoute,
@@ -87,6 +88,7 @@ app.openapi(uploadAttachmentRoute, uploadAttachment)
 app.openapi(getAttachmentRoute, getAttachment)
 app.openapi(getReportRoute, getReport)
 app.openapi(saveReportRoute, saveReport)
+app.openapi(submitReportRoute, submitReport)
 app.openapi(listIssuesRoute, listIssues)
 app.openapi(listTagsRoute, listTags)
 

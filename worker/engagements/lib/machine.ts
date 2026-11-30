@@ -30,8 +30,10 @@ type Transition = {
   // A deadline the transition must come before; from that moment the
   // deadline job (phase 9) takes the engagement elsewhere
   before?: {
-    column: 'ndaDueAt' | 'paymentDueAt' | 'startDueAt'
+    column: 'ndaDueAt' | 'paymentDueAt' | 'startDueAt' | 'reportDueAt'
     passed: string
+    // INVALID_STATE when left out
+    code?: 'REPORT_OVERDUE'
   }
   // A column that must still be empty, for a change that keeps the status
   // and can only happen once
@@ -45,7 +47,7 @@ type Transition = {
   // Columns changed along with the status
   set?: (
     now: Date,
-    project: { reportDays: number }
+    project: { reportDays: number; endDate: string }
   ) => Partial<typeof engagements.$inferInsert>
   // Other rows written in the same batch. Each one has to hold `happened`,
   // so it is written only when the transition is
@@ -120,10 +122,35 @@ export const transitions = {
       reportDueAt: new Date(now.getTime() + project.reportDays * day),
     }),
   },
+  // The snapshot of the report is read before the batch, so its writes are
+  // added by worker/engagements/submit-report.ts as alsoWrite
+  submitReport: {
+    from: 'TESTING',
+    to: 'SUBMITTED',
+    by: 'tester',
+    notAllowed: '這筆合作目前不能送出報告',
+    // Until the owner extends it (API.md 38), which sets a new report_due_at.
+    // The deadline job that sets report_overdue_at does not exist yet
+    before: {
+      column: 'reportDueAt',
+      passed: '報告已逾期，負責人延期前不能送出',
+      code: 'REPORT_OVERDUE',
+    },
+    // The later of 3 days from now and the end of end_date in Taiwan
+    // (23:59:59 there is 15:59:59 UTC), again on every submission
+    set: (now, project) => ({
+      reviewDueAt: new Date(
+        Math.max(
+          now.getTime() + 3 * day,
+          new Date(`${project.endDate}T15:59:59.000Z`).getTime()
+        )
+      ),
+    }),
+  },
 } satisfies Record<string, Transition>
 
 // The 409 to answer with, or null when the transition can happen
-function conflictOf(
+export function conflictOf(
   transition: Transition,
   engagement: EngagementRow,
   now: Date
@@ -135,7 +162,10 @@ function conflictOf(
     transition.before &&
     (engagement[transition.before.column]?.getTime() ?? 0) <= now.getTime()
   ) {
-    return { code: 'INVALID_STATE' as const, message: transition.before.passed }
+    return {
+      code: transition.before.code ?? ('INVALID_STATE' as const),
+      message: transition.before.passed,
+    }
   }
   if (transition.once && engagement[transition.once.column]) {
     return { code: 'INVALID_STATE' as const, message: transition.once.done }
@@ -149,7 +179,11 @@ function conflictOf(
 function refused(
   status: 403 | 404 | 409,
   code:
-    'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_STATE' | 'ENVIRONMENT_NOT_PROVIDED',
+    | 'FORBIDDEN'
+    | 'NOT_FOUND'
+    | 'INVALID_STATE'
+    | 'ENVIRONMENT_NOT_PROVIDED'
+    | 'REPORT_OVERDUE',
   message: string
 ) {
   return { error: { status, code, message } }
