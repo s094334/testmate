@@ -57,15 +57,11 @@ export function TestResults({
                 <span className="text-ink-subtle desktop:sr-only">
                   詳細步驟
                 </span>
-                <span className="desktop:font-normal font-bold whitespace-pre-line">
-                  {item.steps}
-                </span>
+                <span className="whitespace-pre-line">{item.steps}</span>
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-ink-subtle desktop:sr-only">結果</span>
-                <span className="desktop:font-normal font-bold whitespace-pre-line">
-                  {item.result}
-                </span>
+                <span className="whitespace-pre-line">{item.result}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {item.pass && (
