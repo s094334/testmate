@@ -16,10 +16,11 @@ export function useEngagements() {
   })
 }
 
-export function useEngagement(id: string) {
+export function useEngagement(id: string, enabled = true) {
   return useQuery({
     queryKey: ['engagements', id],
     queryFn: () => request<Engagement>(`/api/engagements/${id}`),
+    enabled,
   })
 }
 
@@ -94,10 +95,11 @@ export function useStartTesting(id: string) {
   })
 }
 
-export function useReport(id: string) {
+export function useReport(id: string, enabled = true) {
   return useQuery({
     queryKey: ['engagements', id, 'report'],
     queryFn: () => request<TestReport>(`/api/engagements/${id}/report`),
+    enabled,
   })
 }
 
@@ -130,6 +132,37 @@ export function useUploadAttachment(id: string) {
         method: 'POST',
         file,
       }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useApprove(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/approve`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useReject(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (reason: string) =>
+      request<Engagement>(`/api/engagements/${id}/reject`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
   })
 }
 

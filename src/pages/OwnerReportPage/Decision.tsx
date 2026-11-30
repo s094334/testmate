@@ -10,11 +10,23 @@ export function Decision({
   testerName,
   amount,
   thirdRejection,
+  canReject = true,
+  busy,
+  onPass,
+  onReject,
 }: {
   projectId: string
   testerName: string
   amount: string
   thirdRejection: boolean
+  // false leaves 退回修改 out: a real engagement after two rejections, as
+  // the 3rd (a dispute) is not built yet
+  canReject?: boolean
+  // A real engagement only; each says whether its request went through.
+  // The mock projects leave these out, and only what is on screen changes
+  busy?: boolean
+  onPass?: () => Promise<boolean>
+  onReject?: (reason: string) => Promise<boolean>
 }) {
   const navigate = useNavigate()
   const [decision, setDecision] = useState<'reject' | 'pass' | null>(null)
@@ -62,31 +74,30 @@ export function Decision({
       <fieldset className="flex flex-col gap-5">
         <legend className="mb-5 flex flex-col gap-1">
           <span className="text-heading">驗收這份報告</span>
-          <span className="text-ink-subtle">
-            看完上面的結果與 bug 後，選擇通過或退回修改。
-          </span>
         </legend>
         <div className="tablet:grid-cols-2 grid gap-3">
-          <label
-            className={`has-focus-visible:outline-ink flex min-h-16 cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${decision === 'reject' ? 'border-status-dispute-text bg-status-dispute-bg border-2' : 'border-line-input bg-surface border'}`}
-          >
-            <input
-              type="radio"
-              name="decision"
-              checked={decision === 'reject'}
-              onChange={() => setDecision('reject')}
-              className="sr-only"
-            />
-            <span
-              className={`text-status-dispute-text inline-flex size-10 flex-none items-center justify-center rounded-full ${decision === 'reject' ? 'bg-surface' : 'bg-status-dispute-bg'}`}
+          {canReject && (
+            <label
+              className={`has-focus-visible:outline-ink flex min-h-16 cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${decision === 'reject' ? 'border-status-dispute-text bg-status-dispute-bg border-2' : 'border-line-input bg-surface border'}`}
             >
-              <ReturnIcon />
-            </span>
-            <span className="flex flex-col">
-              <b className="text-[18px]">退回修改</b>
-              <span className="text-ink-muted">說明哪些地方需要修正</span>
-            </span>
-          </label>
+              <input
+                type="radio"
+                name="decision"
+                checked={decision === 'reject'}
+                onChange={() => setDecision('reject')}
+                className="sr-only"
+              />
+              <span
+                className={`text-status-dispute-text inline-flex size-10 flex-none items-center justify-center rounded-full ${decision === 'reject' ? 'bg-surface' : 'bg-status-dispute-bg'}`}
+              >
+                <ReturnIcon />
+              </span>
+              <span className="flex flex-col">
+                <b className="text-[18px]">退回修改</b>
+                <span className="text-ink-muted">詳細說明哪些地方需要修正</span>
+              </span>
+            </label>
+          )}
           <label
             className={`has-focus-visible:outline-ink flex min-h-16 cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${decision === 'pass' ? 'border-role bg-role-soft border-2' : 'border-line-input bg-surface border'}`}
           >
@@ -118,7 +129,7 @@ export function Decision({
               </span>
             </span>
             <span className="text-ink-subtle">
-              寫清楚是哪個測試項目或 bug、要補什麼；
+              詳細說明報告中需要補充或修改的地方
               {thirdRejection
                 ? `這是第 3 次退回，送出後會寄信通知${testerName}，專案會進入「爭議處理中」。`
                 : `送出後會寄信通知${testerName}，報告會回到「測試中」。`}
@@ -138,11 +149,12 @@ export function Decision({
           )}
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               if (!reason.trim()) setTried(true)
               else if (thirdRejection) setRejectDialogOpen(true)
-              else setSent(true)
+              else if (!onReject || (await onReject(reason))) setSent(true)
             }}
+            disabled={busy}
             className="btn btn-primary tablet:self-end min-w-40"
           >
             退回報告
@@ -151,11 +163,12 @@ export function Decision({
           <RejectDisputeDialog
             open={rejectDialogOpen}
             onOpenChange={setRejectDialogOpen}
-            onConfirm={() =>
+            onConfirm={async () => {
+              if (onReject && !(await onReject(reason))) return
               navigate(`/owner/projects/${projectId}`, {
                 state: { disputed: true },
               })
-            }
+            }}
             testerName={testerName}
           />
         </div>
@@ -164,13 +177,12 @@ export function Decision({
       {decision === 'pass' && (
         <div className="flex flex-col gap-4">
           <p className="text-ink-muted">
-            確認通過後，會扣除平台費撥款報酬{' '}
-            <b className="text-ink">{amount}</b> 給{testerName}
-            ，狀態改為「已完成」。後續麻煩給{testerName}評價。
+            確認通過後，會扣除平台費撥款報酬給測試人員，再麻煩給測試人員評價。
           </p>
           <button
             type="button"
             onClick={() => setPassDialogOpen(true)}
+            disabled={busy}
             className="btn btn-primary tablet:self-end min-w-40"
           >
             確認通過
@@ -179,7 +191,9 @@ export function Decision({
           <PassDialog
             open={passDialogOpen}
             onOpenChange={setPassDialogOpen}
-            onConfirm={() => setSent(true)}
+            onConfirm={async () => {
+              if (!onPass || (await onPass())) setSent(true)
+            }}
             testerName={testerName}
             amount={amount}
           />

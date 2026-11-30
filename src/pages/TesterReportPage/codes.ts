@@ -48,6 +48,12 @@ function labelOf<Label extends string, Code extends string>(
 export function draftOf(report: TestReport) {
   if (!report.saved_at) return undefined
 
+  return { ...contentOf(report), nextBugNo: report.next_issue_no ?? 1 }
+}
+
+// The report in the words on screen: the tester's draft, or for the owner
+// the latest submission
+export function contentOf(report: TestReport) {
   return {
     env: report.environment ?? '',
     items: report.results.map((result): ReportItem => ({
@@ -80,7 +86,6 @@ export function draftOf(report: TestReport) {
         name: attachment.file_name,
       })),
     })),
-    nextBugNo: report.next_issue_no ?? 1,
   }
 }
 
