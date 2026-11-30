@@ -52,7 +52,6 @@ function MockReport({ id }: { id: string }) {
       <Decision
         projectId={id}
         testerName={details.tester.fullName}
-        amount={report.amount}
         thirdRejection={details.rejectionCount === 2}
       />
     </ReportPage>
@@ -167,7 +166,6 @@ function ApiReport({ id }: { id: string }) {
       <Decision
         projectId={id}
         testerName={testerName}
-        amount={`NT$ ${engagement.project.reward.toLocaleString('zh-TW')}`}
         // The 3rd rejection, which starts a dispute, is not open yet (API.md 37)
         thirdRejection={false}
         canReject={engagement.rejection_count < 2}

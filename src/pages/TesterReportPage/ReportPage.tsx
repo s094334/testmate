@@ -330,7 +330,7 @@ export function ReportPage({
             <CheckIcon className="size-7" />
           </span>
           <h2 className="text-section-title">已繳交測試報告</h2>
-          <p className="text-ink-muted">待負責人逐項驗收報告。</p>
+          <p className="text-ink-muted">待負責人驗收報告。</p>
           <Link to={projectPath} className="btn btn-secondary mt-2">
             回到專案頁
           </Link>
