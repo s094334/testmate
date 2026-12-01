@@ -15,6 +15,7 @@ import {
   useSimulatePayment,
 } from '@/api/engagements'
 import { useProject } from '@/api/projects'
+import { useSaveRating } from '@/api/ratings'
 import { useSession } from '@/api/session'
 import type { Application, Engagement, Project, TesterCard } from '@/api/types'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
@@ -172,9 +173,9 @@ function toastError(error: Error) {
   })
 }
 
-// 測試進度 of a real engagement. 付款, 已提供環境 and 處理逾期 (延後 or 退款)
-// send their requests; the other buttons from TESTING on are the mock
-// flow's, which do nothing yet
+// 測試進度 of a real engagement. 付款, 已提供環境, 處理逾期 (延後 or 退款)
+// and 評價 send their requests; 爭議處理 is still the mock flow's, which
+// does nothing yet
 function EngagementProgress({
   project,
   engagementId,
@@ -188,6 +189,7 @@ function EngagementProgress({
   const provideEnvironment = useProvideEnvironment(engagementId)
   const extendDeadline = useExtendDeadline(engagementId)
   const refund = useRefund(engagementId)
+  const saveRating = useSaveRating(engagementId)
   // One request at a time, as in ApiProject
   const sending = useRef(false)
 
@@ -260,13 +262,15 @@ function EngagementProgress({
             })
           : undefined,
         submitDeadline: engagement.report_due_at ?? undefined,
+        rateDeadline: engagement.rating_due_at ?? undefined,
       }}
       environmentProvided={!!engagement.environment_provided_at}
       busy={
         pay.isPending ||
         provideEnvironment.isPending ||
         extendDeadline.isPending ||
-        refund.isPending
+        refund.isPending ||
+        saveRating.isPending
       }
       onPay={() =>
         send(
@@ -294,6 +298,29 @@ function EngagementProgress({
         send(
           () => refund.mutateAsync(),
           (latest) => latest?.status === 'TESTING'
+        )
+      }
+      savedRating={
+        engagement.my_rating && engagement.rating_due_at
+          ? {
+              stars: engagement.my_rating.score,
+              comment: engagement.my_rating.comment,
+              editableUntil: engagement.rating_due_at,
+            }
+          : null
+      }
+      onRate={(rating) =>
+        send(
+          () =>
+            saveRating.mutateAsync({
+              ratingId: engagement.my_rating?.id,
+              score: rating.stars,
+              comment: rating.comment,
+            }),
+          // The API trims the comment
+          (latest) =>
+            latest?.my_rating?.score !== rating.stars ||
+            latest.my_rating.comment !== rating.comment.trim()
         )
       }
     />
@@ -394,6 +421,7 @@ function candidateOf({
 // The card fields the applicant list and 測試進度 share
 function testerOf(tester: TesterCard) {
   return {
+    testerId: tester.tester_id,
     avatarShape: tester.avatar_shape,
     rating: tester.average_score,
     reviews: tester.rating_count,

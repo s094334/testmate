@@ -13,6 +13,7 @@ export function StatusBanner({
   detail,
   overdue,
   ndaExpired,
+  rateExpired,
   waitingForEnvironment,
   rating,
   onOpenEnvDialog,
@@ -23,6 +24,7 @@ export function StatusBanner({
   detail: (typeof joinedProjectDetails)[string]
   overdue: boolean
   ndaExpired: boolean
+  rateExpired: boolean
   waitingForEnvironment: boolean
   rating: Rating | null
   onOpenEnvDialog: () => void
@@ -153,7 +155,7 @@ export function StatusBanner({
           className="tablet:flex ml-auto hidden flex-col items-end text-right"
         />
       )}
-      {project.status === 'COMPLETED' && rating && (
+      {project.status === 'COMPLETED' && rating && !rateExpired && (
         <Countdown
           label="可修改至"
           deadline={rating.editableUntil}
@@ -211,7 +213,7 @@ export function StatusBanner({
           爭議處理
         </button>
       )}
-      {project.status === 'COMPLETED' && (
+      {project.status === 'COMPLETED' && !rateExpired && (
         <button
           type="button"
           onClick={onOpenRateDialog}
