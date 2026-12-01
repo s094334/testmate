@@ -36,6 +36,8 @@ import {
   provideEnvironment,
   provideEnvironmentRoute,
 } from './engagements/provide-environment'
+import { chooseDispute, chooseDisputeRoute } from './engagements/choose-dispute'
+import { getDispute, getDisputeRoute } from './engagements/get-dispute'
 import { refund, refundRoute } from './engagements/refund'
 import { reject, rejectRoute } from './engagements/reject'
 import { saveReport, saveReportRoute } from './engagements/save-report'
@@ -100,6 +102,8 @@ app.openapi(approveRoute, approve)
 app.openapi(rejectRoute, reject)
 app.openapi(extendDeadlineRoute, extendDeadline)
 app.openapi(refundRoute, refund)
+app.openapi(getDisputeRoute, getDispute)
+app.openapi(chooseDisputeRoute, chooseDispute)
 app.openapi(listIssuesRoute, listIssues)
 app.openapi(listTagsRoute, listTags)
 

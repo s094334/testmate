@@ -1,8 +1,9 @@
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { createDb } from '../db'
 import {
   companies,
+  disputes,
   engagementStatuses,
   engagements,
   projectDevices,
@@ -118,6 +119,11 @@ export const listEngagements: RouteHandler<
         realName: testerProfiles.realName,
         nickname: testerProfiles.nickname,
       },
+      disputeDueAt: sql<Date | null>`(
+        select ${disputes.disputeDueAt} from ${disputes}
+        where ${disputes.engagementId} = ${engagements.id}
+          and ${disputes.resolvedAt} is null
+      )`.mapWith(disputes.disputeDueAt),
     })
     .from(engagements)
     .innerJoin(projects, eq(projects.id, engagements.projectId))
@@ -177,7 +183,7 @@ export const listEngagements: RouteHandler<
         user.role === 'tester'
           ? row.companyName
           : testerNameOf(row.engagement.status, row.tester),
-      next_due_at: nextDueAtOf(row.engagement),
+      next_due_at: nextDueAtOf(row.engagement, row.disputeDueAt),
       updated_at: row.engagement.updatedAt,
     })),
   })

@@ -20,8 +20,12 @@ import {
 import { findTesterCard } from '../../testers/lib/card'
 import { isDisclosed } from './disclosure'
 
-// EngagementSummary's next_due_at: the deadline the current status is waiting on
-export function nextDueAtOf(engagement: typeof engagements.$inferSelect) {
+// EngagementSummary's next_due_at: the deadline the current status is waiting on.
+// disputeDueAt is the open dispute's, null when there is none
+export function nextDueAtOf(
+  engagement: typeof engagements.$inferSelect,
+  disputeDueAt: Date | null
+) {
   switch (engagement.status) {
     case 'PENDING_NDA':
       return engagement.ndaDueAt
@@ -37,7 +41,8 @@ export function nextDueAtOf(engagement: typeof engagements.$inferSelect) {
       return engagement.reviewDueAt
     case 'COMPLETED':
       return engagement.ratingDueAt
-    // DISPUTED waits on dispute_due_at, which comes with the disputes table
+    case 'DISPUTED':
+      return disputeDueAt
     default:
       return null
   }
