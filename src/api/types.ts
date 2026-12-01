@@ -185,6 +185,7 @@ export type OwnProject = {
     id: string
     status: Exclude<EngagementStatus, 'CANCELLED'> // 取消的合作不算
     tester_name: string | null // FUNDED 之前是暱稱；null：還沒填暱稱
+    report_due_at: string | null // null：還沒開始測試
   } | null
   created_at: string
 }
