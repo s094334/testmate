@@ -20,6 +20,7 @@ export function Progress({
   status,
   details,
   environmentProvided,
+  deadlineExtended,
   busy,
   onPay,
   onProvideEnvironment,
@@ -35,6 +36,7 @@ export function Progress({
   // does nothing, 已提供環境 only changes what is on screen and 處理逾期's
   // 送出選擇 only closes the dialog
   environmentProvided?: boolean
+  deadlineExtended?: boolean
   busy?: boolean
   onPay?: () => Promise<void>
   onProvideEnvironment?: () => Promise<void>
@@ -324,6 +326,7 @@ export function Progress({
           onOpenChange={setOverdueDialogOpen}
           testerName={tester.fullName}
           deadline={deadline}
+          deadlineExtended={deadlineExtended}
           busy={busy}
           onExtend={onExtendDeadline}
           onRefund={onRefund}

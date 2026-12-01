@@ -262,6 +262,7 @@ function EngagementProgress({
         submitDeadline: engagement.report_due_at ?? undefined,
       }}
       environmentProvided={!!engagement.environment_provided_at}
+      deadlineExtended={engagement.deadline_extended}
       busy={
         pay.isPending ||
         provideEnvironment.isPending ||

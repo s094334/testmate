@@ -14,6 +14,7 @@ export function OverdueDialog({
   onOpenChange,
   testerName,
   deadline,
+  deadlineExtended,
   busy,
   onExtend,
   onRefund,
@@ -22,6 +23,8 @@ export function OverdueDialog({
   onOpenChange: (open: boolean) => void
   testerName: string
   deadline: Date
+  // The deadline moves only once; a second 延後 is refused with a 409
+  deadlineExtended?: boolean
   // A real engagement only. The mock projects leave these out: 送出選擇
   // only closes the dialog
   busy?: boolean
@@ -64,26 +67,28 @@ export function OverdueDialog({
               </span>
             </legend>
             <div data-role="owner" className="flex flex-col gap-2.5">
-              <label
-                className={`flex cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3.5 ${choice === 'extend' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
-              >
-                <input
-                  type="radio"
-                  name="overdue"
-                  checked={choice === 'extend'}
-                  onChange={() => setChoice('extend')}
-                  className="accent-role mt-1 size-5 flex-none cursor-pointer"
-                />
-                <span className="flex flex-col">
-                  <b className="text-[18px]">延後 3 天</b>
-                  <span className="text-ink-muted">
-                    報告期限改成 {extended.getFullYear()}/
-                    {String(extended.getMonth() + 1).padStart(2, '0')}/
-                    {String(extended.getDate()).padStart(2, '0')}
-                    ，期限只能延一次
+              {!deadlineExtended && (
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3.5 ${choice === 'extend' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
+                >
+                  <input
+                    type="radio"
+                    name="overdue"
+                    checked={choice === 'extend'}
+                    onChange={() => setChoice('extend')}
+                    className="accent-role mt-1 size-5 flex-none cursor-pointer"
+                  />
+                  <span className="flex flex-col">
+                    <b className="text-[18px]">延後 3 天</b>
+                    <span className="text-ink-muted">
+                      報告期限改成 {extended.getFullYear()}/
+                      {String(extended.getMonth() + 1).padStart(2, '0')}/
+                      {String(extended.getDate()).padStart(2, '0')}
+                      ，期限只能延一次
+                    </span>
                   </span>
-                </span>
-              </label>
+                </label>
+              )}
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3.5 ${choice === 'refund' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
               >
