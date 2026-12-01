@@ -47,7 +47,7 @@ export const getEngagement: RouteHandler<
     return fail(c, 403, 'FORBIDDEN', '沒有權限')
   }
 
-  const engagement = await findEngagement(db, id)
+  const engagement = await findEngagement(db, id, user.id)
   if (!engagement) throw new Error(`Engagement ${id} disappeared`)
 
   return ok(c, engagement)

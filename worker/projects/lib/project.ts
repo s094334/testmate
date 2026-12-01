@@ -18,6 +18,7 @@ import {
   testerProfiles,
 } from '../../db/schema'
 import { testerNameOf } from '../../engagements/lib/disclosure'
+import { findScores } from '../../ratings/lib/rating'
 import { taiwanToday } from './today'
 
 const tag = z.object({
@@ -219,13 +220,14 @@ export async function findProject(
     .where(and(eq(projectTags.projectId, id), eq(tags.category, 'interest')))
     .orderBy(tags.sortOrder)
 
+  const scoreOf = await findScores(db, [project.ownerId])
+
   return {
     id: project.id,
     owner_id: project.ownerId,
     name: project.name,
     summary: project.summary,
-    // Ratings do not exist yet
-    company: { name: row.companyName, average_score: null, rating_count: 0 },
+    company: { name: row.companyName, ...scoreOf(project.ownerId) },
     industry: row.industry,
     devices,
     languages: project.languages,

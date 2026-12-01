@@ -37,6 +37,8 @@ export type OwnerProject = {
 // applied: applied by themselves; noreply: invited, no answer yet; declined: the owner declined
 export type RecruitCandidate = {
   id: string
+  // A real tester's user id, which （N 則評論） needs; the mock testers have none
+  testerId?: string
   name: string
   fullName: string
   email: string
@@ -55,6 +57,7 @@ export type RecruitCandidate = {
 // The picked tester, shown unmasked on 測試進度
 export type EngagedTester = Pick<
   RecruitCandidate,
+  | 'testerId'
   | 'fullName'
   | 'email'
   | 'avatarShape'

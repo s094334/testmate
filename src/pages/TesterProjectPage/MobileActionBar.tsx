@@ -15,6 +15,7 @@ export function MobileActionBar({
   detail,
   overdue,
   ndaExpired,
+  rateExpired,
   waitingForEnvironment,
   rating,
   onOpenEnvDialog,
@@ -25,6 +26,7 @@ export function MobileActionBar({
   detail: (typeof joinedProjectDetails)[string]
   overdue: boolean
   ndaExpired: boolean
+  rateExpired: boolean
   waitingForEnvironment: boolean
   rating: Rating | null
   onOpenEnvDialog: () => void
@@ -62,7 +64,7 @@ export function MobileActionBar({
           className="text-ink-subtle flex basis-full flex-wrap items-baseline justify-between gap-x-2"
         />
       )}
-      {project.status === 'COMPLETED' && rating && (
+      {project.status === 'COMPLETED' && rating && !rateExpired && (
         <Countdown
           label="可修改至"
           deadline={rating.editableUntil}
@@ -120,7 +122,7 @@ export function MobileActionBar({
           爭議處理
         </button>
       )}
-      {project.status === 'COMPLETED' && (
+      {project.status === 'COMPLETED' && !rateExpired && (
         <button
           type="button"
           onClick={onOpenRateDialog}

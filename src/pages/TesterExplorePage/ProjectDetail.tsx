@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useApply } from '@/api/applications'
 import { ApiError } from '@/api/client'
@@ -5,6 +6,7 @@ import { useProject } from '@/api/projects'
 import { useSession } from '@/api/session'
 import { BottomBar } from '@/components/BottomBar'
 import { InfoPopover } from '@/components/InfoPopover'
+import { ReviewsDialog } from '@/components/ReviewsDialog'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { toast } from '@/components/ui/toast'
@@ -13,6 +15,7 @@ export function ProjectDetail({ id }: { id: string }) {
   const { data: project, isPending, error } = useProject(id)
   const { data: user } = useSession()
   const apply = useApply()
+  const [reviewsDialogOpen, setReviewsDialogOpen] = useState(false)
 
   if (!project) {
     return (
@@ -82,7 +85,13 @@ export function ProjectDetail({ id }: { id: string }) {
                 <StarIcon />
               </span>
               <b className="text-ink">{project.company.average_score}</b>
-              公司評價（{project.company.rating_count} 則）
+              <button
+                type="button"
+                onClick={() => setReviewsDialogOpen(true)}
+                className="min-h-8 cursor-pointer"
+              >
+                公司評價（{project.company.rating_count} 則）
+              </button>
             </>
           )}
         </span>
@@ -241,6 +250,14 @@ export function ProjectDetail({ id }: { id: string }) {
           <b className="text-ink-subtle">招募已結束</b>
         )}
       </BottomBar>
+
+      {reviewsDialogOpen && (
+        <ReviewsDialog
+          userId={project.owner_id}
+          name={project.company.name}
+          onClose={() => setReviewsDialogOpen(false)}
+        />
+      )}
     </div>
   )
 }
