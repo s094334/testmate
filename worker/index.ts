@@ -24,6 +24,10 @@ import { register, registerRoute } from './auth/register'
 import { saveCompany, saveCompanyRoute } from './auth/save-company'
 import { saveProfile, saveProfileRoute } from './auth/save-profile'
 import { approve, approveRoute } from './engagements/approve'
+import {
+  extendDeadline,
+  extendDeadlineRoute,
+} from './engagements/extend-deadline'
 import { getEngagement, getEngagementRoute } from './engagements/get'
 import { getNda, getNdaRoute } from './engagements/get-nda'
 import { getReport, getReportRoute } from './engagements/get-report'
@@ -32,6 +36,7 @@ import {
   provideEnvironment,
   provideEnvironmentRoute,
 } from './engagements/provide-environment'
+import { refund, refundRoute } from './engagements/refund'
 import { reject, rejectRoute } from './engagements/reject'
 import { saveReport, saveReportRoute } from './engagements/save-report'
 import { signNda, signNdaRoute } from './engagements/sign-nda'
@@ -96,6 +101,8 @@ app.openapi(saveReportRoute, saveReport)
 app.openapi(submitReportRoute, submitReport)
 app.openapi(approveRoute, approve)
 app.openapi(rejectRoute, reject)
+app.openapi(extendDeadlineRoute, extendDeadline)
+app.openapi(refundRoute, refund)
 app.openapi(listIssuesRoute, listIssues)
 app.openapi(listRatingsRoute, listRatings)
 app.openapi(createRatingRoute, createRating)

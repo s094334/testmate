@@ -33,13 +33,13 @@ export function Countdown({
           {pad(end.getHours())}:{pad(end.getMinutes())}
         </time>
       </span>
-      <b
-        className={`tablet:text-[18px] tabular-nums ${urgent || secondsLeft < 86400 ? 'text-status-dispute-text' : 'text-role-text'}`}
-      >
-        {secondsLeft <= 0
-          ? '已超過期限'
-          : `剩下 ${days > 0 ? `${days} 天 ` : ''}${pad(Math.floor((secondsLeft % 86400) / 3600))} 時 ${pad(Math.floor((secondsLeft % 3600) / 60))} 分`}
-      </b>
+      {secondsLeft > 0 && (
+        <b
+          className={`tablet:text-[18px] tabular-nums ${urgent || secondsLeft < 86400 ? 'text-status-dispute-text' : 'text-role-text'}`}
+        >
+          {`剩下 ${days > 0 ? `${days} 天 ` : ''}${pad(Math.floor((secondsLeft % 86400) / 3600))} 時 ${pad(Math.floor((secondsLeft % 3600) / 60))} 分`}
+        </b>
+      )}
     </p>
   )
 }

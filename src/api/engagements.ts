@@ -167,6 +167,37 @@ export function useReject(id: string) {
 }
 
 // Refetches as useSignNda does
+export function useRefund(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/refund`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useExtendDeadline(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (newDueAt: Date) =>
+      request<Engagement>(`/api/engagements/${id}/extend-deadline`, {
+        method: 'POST',
+        body: { new_due_at: newDueAt.toISOString() },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
 export function useSubmitReport(id: string) {
   const queryClient = useQueryClient()
 

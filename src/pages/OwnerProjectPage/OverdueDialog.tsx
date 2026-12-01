@@ -14,15 +14,23 @@ export function OverdueDialog({
   onOpenChange,
   testerName,
   deadline,
+  busy,
+  onExtend,
+  onRefund,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   testerName: string
   deadline: Date
+  // A real engagement only. The mock projects leave these out: 送出選擇
+  // only closes the dialog
+  busy?: boolean
+  onExtend?: (newDueAt: Date) => Promise<void>
+  onRefund?: () => Promise<void>
 }) {
   const [choice, setChoice] = useState<'extend' | 'refund' | null>(null)
   const [now] = useState(() => Date.now())
-  const extended = new Date(deadline.getTime() + 3 * 86400000)
+  const extended = new Date(now + 3 * 86400000)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -72,7 +80,6 @@ export function OverdueDialog({
                     報告期限改成 {extended.getFullYear()}/
                     {String(extended.getMonth() + 1).padStart(2, '0')}/
                     {String(extended.getDate()).padStart(2, '0')}
-                    ，期限只能延一次
                   </span>
                 </span>
               </label>
@@ -88,9 +95,7 @@ export function OverdueDialog({
                 />
                 <span className="flex flex-col">
                   <b className="text-[18px]">不延後，專案取消</b>
-                  <span className="text-ink-muted">
-                    報酬將退還給你，專案狀態會改成「已退款」
-                  </span>
+                  <span className="text-ink-muted">報酬將退還給你</span>
                 </span>
               </label>
             </div>
@@ -100,12 +105,19 @@ export function OverdueDialog({
             data-role="owner"
             className="tablet:flex-row tablet:justify-end flex flex-col-reverse gap-3"
           >
-            <DialogClose
-              disabled={!choice}
+            <button
+              type="button"
+              onClick={async () => {
+                if (choice === 'extend' && onExtend)
+                  await onExtend(new Date(Date.now() + 3 * 86400000))
+                if (choice === 'refund' && onRefund) await onRefund()
+                onOpenChange(false)
+              }}
+              disabled={!choice || busy}
               className="btn btn-primary min-w-40"
             >
               送出選擇
-            </DialogClose>
+            </button>
           </div>
         </DialogPopup>
       </DialogPortal>
