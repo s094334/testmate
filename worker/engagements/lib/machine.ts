@@ -330,7 +330,7 @@ export async function runTransition(
       : refused(409, 'INVALID_STATE', transition.notAllowed)
   }
 
-  const engagement = await findEngagement(db, id)
+  const engagement = await findEngagement(db, id, userId)
   if (!engagement) throw new Error(`Engagement ${id} disappeared`)
   return { engagement }
 }
