@@ -56,6 +56,9 @@ import { listIssues, listIssuesRoute } from './issues/list'
 import { createProject, createProjectRoute } from './projects/create'
 import { getProject, getProjectRoute } from './projects/get'
 import { listProjects, listProjectsRoute } from './projects/list'
+import { createRating, createRatingRoute } from './ratings/create'
+import { listRatings, listRatingsRoute } from './ratings/list'
+import { updateRating, updateRatingRoute } from './ratings/update'
 import { listTags, listTagsRoute } from './tags/list'
 
 const app = new OpenAPIHono<{ Bindings: Env }>({
@@ -101,6 +104,9 @@ app.openapi(rejectRoute, reject)
 app.openapi(extendDeadlineRoute, extendDeadline)
 app.openapi(refundRoute, refund)
 app.openapi(listIssuesRoute, listIssues)
+app.openapi(listRatingsRoute, listRatings)
+app.openapi(createRatingRoute, createRating)
+app.openapi(updateRatingRoute, updateRating)
 app.openapi(listTagsRoute, listTags)
 
 app.notFound((c) => fail(c, 404, 'NOT_FOUND', '找不到這個 API'))

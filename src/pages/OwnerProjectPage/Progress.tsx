@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/Avatar'
+import { ReviewsDialog } from '@/components/ReviewsDialog'
 import { CheckIcon } from '@/components/icons/CheckIcon'
 import { ClockIcon } from '@/components/icons/ClockIcon'
 import { MailIcon } from '@/components/icons/MailIcon'
@@ -25,6 +26,8 @@ export function Progress({
   onProvideEnvironment,
   onExtendDeadline,
   onRefund,
+  savedRating,
+  onRate,
 }: {
   project: Pick<OwnerProject, 'id' | 'name'> & {
     details: Pick<OwnerProject['details'], 'testPeriod'>
@@ -32,21 +35,25 @@ export function Progress({
   status: ProjectStatus
   details: EngagementDetails
   // A real engagement only. The mock projects leave these out: their 付款
-  // does nothing, 已提供環境 only changes what is on screen and 處理逾期's
-  // 送出選擇 only closes the dialog
+  // does nothing, 已提供環境 and 評價 only change what is on screen and
+  // 處理逾期's 送出選擇 only closes the dialog
   environmentProvided?: boolean
   busy?: boolean
   onPay?: () => Promise<void>
   onProvideEnvironment?: () => Promise<void>
   onExtendDeadline?: (newDueAt: Date) => Promise<void>
   onRefund?: () => Promise<void>
+  savedRating?: Rating | null
+  onRate?: (rating: Rating) => Promise<void>
 }) {
   const [envDialogOpen, setEnvDialogOpen] = useState(false)
   const [envProvided, setEnvProvided] = useState(false)
   const [overdueDialogOpen, setOverdueDialogOpen] = useState(false)
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
   const [rateDialogOpen, setRateDialogOpen] = useState(false)
-  const [rating, setRating] = useState<Rating | null>(null)
+  const [reviewsDialogOpen, setReviewsDialogOpen] = useState(false)
+  const [ratingOnScreen, setRatingOnScreen] = useState<Rating | null>(null)
+  const rating = savedRating ?? ratingOnScreen
   const [now] = useState(() => Date.now())
   const { tester } = details
   const deadline = details.submitDeadline
@@ -149,7 +156,11 @@ export function Progress({
                       <StarIcon />
                     </span>
                     <b className="text-ink">{tester.rating}</b>
-                    <button type="button" className="min-h-8 cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={() => setReviewsDialogOpen(true)}
+                      className="min-h-8 cursor-pointer"
+                    >
                       （{tester.reviews} 則評論）
                     </button>
                   </>
@@ -246,15 +257,17 @@ export function Progress({
               查看報告
             </Link>
           )}
-          {status === 'COMPLETED' && (
-            <button
-              type="button"
-              onClick={() => setRateDialogOpen(true)}
-              className="btn btn-primary"
-            >
-              {rating ? '編輯評價' : '評價'}
-            </button>
-          )}
+          {status === 'COMPLETED' &&
+            (!details.rateDeadline ||
+              now < new Date(details.rateDeadline).getTime()) && (
+              <button
+                type="button"
+                onClick={() => setRateDialogOpen(true)}
+                className="btn btn-primary"
+              >
+                {rating ? '編輯評價' : '評價'}
+              </button>
+            )}
 
           {status === 'PENDING_NDA' && (
             <p className="text-ink-subtle tablet:text-right">
@@ -291,13 +304,15 @@ export function Progress({
               className="text-ink-subtle tablet:items-end tablet:text-right flex flex-col"
             />
           )}
-          {status === 'COMPLETED' && rating && (
-            <Countdown
-              label="可修改至"
-              deadline={rating.editableUntil}
-              className="text-ink-subtle tablet:items-end tablet:text-right flex flex-col"
-            />
-          )}
+          {status === 'COMPLETED' &&
+            rating &&
+            now < new Date(rating.editableUntil).getTime() && (
+              <Countdown
+                label="可修改至"
+                deadline={rating.editableUntil}
+                className="text-ink-subtle tablet:items-end tablet:text-right flex flex-col"
+              />
+            )}
         </div>
       </div>
 
@@ -347,7 +362,19 @@ export function Progress({
           testerEmail={tester.email}
           rateDeadline={details.rateDeadline}
           saved={rating}
-          onSave={setRating}
+          busy={busy}
+          onSave={async (saved) => {
+            if (onRate) await onRate(saved)
+            else setRatingOnScreen(saved)
+          }}
+        />
+      )}
+
+      {reviewsDialogOpen && tester.testerId && (
+        <ReviewsDialog
+          userId={tester.testerId}
+          name={tester.fullName}
+          onClose={() => setReviewsDialogOpen(false)}
         />
       )}
     </>

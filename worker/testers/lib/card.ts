@@ -7,6 +7,7 @@ import {
   testerProfiles,
   users,
 } from '../../db/schema'
+import { findScores } from '../../ratings/lib/rating'
 
 // `testerCardSchema` (applications/lib/application.ts) for each tester with a
 // profile, in no particular order. testerIds can be a subquery, so a long
@@ -55,6 +56,8 @@ export async function findTesterCards(
     )
     .orderBy(tags.sortOrder)
 
+  const scoreOf = await findScores(db, testerIds)
+
   return profiles.map((profile) => ({
     tester_id: profile.testerId,
     nickname: profile.nickname || null,
@@ -74,9 +77,7 @@ export async function findTesterCards(
     interests: interests
       .filter((interest) => interest.testerId === profile.testerId)
       .map((interest) => interest.name),
-    // Ratings do not exist yet
-    average_score: null,
-    rating_count: 0,
+    ...scoreOf(profile.testerId),
   }))
 }
 
