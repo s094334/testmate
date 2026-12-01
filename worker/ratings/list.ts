@@ -1,5 +1,6 @@
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { and, desc, eq, sql } from 'drizzle-orm'
+import { avatarShapes } from '../../shared/avatar-shapes'
 import { createDb } from '../db'
 import {
   companies,
@@ -23,7 +24,7 @@ export const listRatingsRoute = createRoute({
   responses: {
     200: {
       description:
-        '這位使用者收到的已公開評價，依公開時間新到舊；平均星等與評價數也只算已公開的',
+        '這位使用者收到的已公開評價，依公開時間新到舊，每則附評價者的大頭貼形狀與角色；平均星等與評價數也只算已公開的',
       content: {
         'application/json': {
           schema: z.object({
@@ -38,6 +39,8 @@ export const listRatingsRoute = createRoute({
                   // The company name, or a tester's nickname: never a real
                   // name. null for a tester with no nickname
                   rater_name: z.string().nullable(),
+                  rater_avatar_shape: z.enum(avatarShapes),
+                  rater_role: z.enum(['owner', 'tester']),
                   project_name: z.string(),
                   published_at: z.iso.datetime(),
                 })
@@ -76,6 +79,8 @@ export const listRatings: RouteHandler<
       rater_name: sql<
         string | null
       >`coalesce(${companies.name}, nullif(${testerProfiles.nickname}, ''))`,
+      rater_avatar_shape: users.avatarShape,
+      rater_role: users.role,
       project_name: projects.name,
       published_at: sql<Date>`${engagements.ratingDueAt}`.mapWith(
         engagements.ratingDueAt
@@ -84,6 +89,7 @@ export const listRatings: RouteHandler<
     .from(ratings)
     .innerJoin(engagements, eq(engagements.id, ratings.engagementId))
     .innerJoin(projects, eq(projects.id, engagements.projectId))
+    .innerJoin(users, eq(users.id, ratings.raterId))
     .leftJoin(companies, eq(companies.userId, ratings.raterId))
     .leftJoin(testerProfiles, eq(testerProfiles.userId, ratings.raterId))
     .where(and(eq(ratings.rateeId, userId), isPublished()))
