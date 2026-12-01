@@ -47,9 +47,9 @@ type Transition = {
   }
   // A deadline that must have passed, for a transition that answers it
   after?: { column: 'reportDueAt'; notYet: string }
-  // A column that must still be empty or false, for a change that can only
-  // happen once
-  once?: { column: 'environmentProvidedAt' | 'deadlineExtended'; done: string }
+  // A column that must still be empty, for a change that keeps the status
+  // and can only happen once
+  once?: { column: 'environmentProvidedAt'; done: string }
   // A column an earlier step must have set, and the 409 when it has not
   needs?: {
     column: 'environmentProvidedAt'
@@ -196,13 +196,15 @@ export const transitions = {
   //
   // The new report_due_at comes from the body, so
   // worker/engagements/extend-deadline.ts adds it to `set`
+  //
+  // Unlike API.md 38, the owner may extend any number of times;
+  // deadline_extended is only a record
   extendDeadline: {
     from: 'TESTING',
     to: 'TESTING',
     by: 'owner',
     notAllowed: '這筆合作目前不能延後報告期限',
     after: { column: 'reportDueAt', notYet: '報告還沒有逾期' },
-    once: { column: 'deadlineExtended', done: '報告期限已經延後過' },
     set: () => ({ reportOverdueAt: null, deadlineExtended: true }),
   },
   // Without the ledger yet, nothing is refunded: no refund is written and
@@ -216,13 +218,6 @@ export const transitions = {
     after: { column: 'reportDueAt', notYet: '報告還沒有逾期' },
   },
 } satisfies Record<string, Transition>
-
-// The SQL side of `once`: a timestamp still null, or a flag still false
-function stillOnce(column: NonNullable<Transition['once']>['column']) {
-  return column === 'deadlineExtended'
-    ? eq(engagements.deadlineExtended, false)
-    : isNull(engagements[column])
-}
 
 // The 409 to answer with, or null when the transition can happen
 export function conflictOf(
@@ -332,7 +327,7 @@ export async function runTransition(
                   gt(engagements[transition.before.column], now),
                 transition.after &&
                   lte(engagements[transition.after.column], now),
-                transition.once && stillOnce(transition.once.column),
+                transition.once && isNull(engagements[transition.once.column]),
                 transition.needs &&
                   isNotNull(engagements[transition.needs.column])
               )

@@ -55,7 +55,7 @@ export const extendDeadlineRoute = createRoute({
     404: { description: 'NOT_FOUND（合作不存在）' },
     409: {
       description:
-        'INVALID_STATE（狀態不是 TESTING、報告還沒逾期、已經延後過，或檢查後狀態又改變）',
+        'INVALID_STATE（狀態不是 TESTING、報告還沒逾期，或檢查後狀態又改變）',
     },
   },
 })
