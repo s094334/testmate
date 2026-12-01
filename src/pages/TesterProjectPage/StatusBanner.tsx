@@ -115,7 +115,7 @@ export function StatusBanner({
         </p>
       )}
       {project.status === 'COMPLETED' && (
-        <p className="tablet:text-[18px] font-bold">驗收通過，報酬已撥款給你</p>
+        <p className="tablet:text-[18px] font-bold">驗收通過，報酬將撥款給你</p>
       )}
       {project.status === 'CANCELLED' && (
         <p className="tablet:text-[18px] font-bold">這筆媒合已取消</p>
