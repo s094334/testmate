@@ -98,11 +98,9 @@ export function StatusBanner({
       )}
       {overdue && (
         <div className="flex flex-col gap-1">
-          <p className="tablet:text-[18px] font-bold">
-            已超過提交期限，現在無法繳交，待負責人決定是否延期。
-          </p>
+          <p className="tablet:text-[18px] font-bold">提交測試報告期限已逾期</p>
           <p className="text-ink">
-            如果之前有儲存測試報告內容，會暫時保留，待確認延期後，可以繼續填寫。
+            先前已儲存的測試報告內容會暫時保留，待負責人決定是否延期。
           </p>
         </div>
       )}
@@ -122,7 +120,7 @@ export function StatusBanner({
       )}
       {project.status === 'REFUNDED' && (
         <p className="tablet:text-[18px] font-bold">
-          未完成，代管款已退回負責人
+          未完成，代管款將退回負責人
         </p>
       )}
 
