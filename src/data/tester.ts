@@ -20,7 +20,7 @@ export const statusLabels: Record<ProjectStatus, string> = {
   DISPUTED: '爭議處理中',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
-  REFUNDED: '已退款',
+  REFUNDED: '已取消',
 }
 
 export type Payout = {
