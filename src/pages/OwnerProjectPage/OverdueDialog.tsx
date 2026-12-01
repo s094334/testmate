@@ -30,7 +30,7 @@ export function OverdueDialog({
 }) {
   const [choice, setChoice] = useState<'extend' | 'refund' | null>(null)
   const [now] = useState(() => Date.now())
-  const extended = new Date(deadline.getTime() + 3 * 86400000)
+  const extended = new Date(now + 3 * 86400000)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -108,7 +108,8 @@ export function OverdueDialog({
             <button
               type="button"
               onClick={async () => {
-                if (choice === 'extend' && onExtend) await onExtend(extended)
+                if (choice === 'extend' && onExtend)
+                  await onExtend(new Date(Date.now() + 3 * 86400000))
                 if (choice === 'refund' && onRefund) await onRefund()
                 onOpenChange(false)
               }}
