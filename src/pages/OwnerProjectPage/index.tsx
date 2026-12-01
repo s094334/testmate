@@ -262,7 +262,6 @@ function EngagementProgress({
         submitDeadline: engagement.report_due_at ?? undefined,
       }}
       environmentProvided={!!engagement.environment_provided_at}
-      deadlineExtended={engagement.deadline_extended}
       busy={
         pay.isPending ||
         provideEnvironment.isPending ||
@@ -285,7 +284,10 @@ function EngagementProgress({
       onExtendDeadline={(newDueAt) =>
         send(
           () => extendDeadline.mutateAsync(newDueAt),
-          (latest) => latest?.status === 'TESTING' && !latest.deadline_extended
+          (latest) =>
+            latest?.status === 'TESTING' &&
+            !!latest.report_due_at &&
+            new Date(latest.report_due_at).getTime() < Date.now()
         )
       }
       onRefund={() =>
