@@ -120,7 +120,7 @@ export function StatusBanner({
       )}
       {project.status === 'REFUNDED' && (
         <p className="tablet:text-[18px] font-bold">
-          未完成，代管款已退回負責人
+          未完成，代管款將退回負責人
         </p>
       )}
 
