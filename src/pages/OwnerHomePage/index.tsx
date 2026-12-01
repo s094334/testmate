@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useOwnProjects } from '@/api/projects'
 import { OwnerStatusTag } from '@/components/OwnerStatusTag'
@@ -7,6 +8,7 @@ import { PlusIcon } from '@/components/icons/PlusIcon'
 
 export function OwnerHomePage() {
   const { data, isPending } = useOwnProjects()
+  const [now] = useState(() => Date.now())
 
   return (
     <div className="max-w-page tablet:px-6 desktop:pt-12 desktop:pb-16 mx-auto flex w-full flex-col px-4 pt-6 pb-12">
@@ -57,7 +59,15 @@ export function OwnerHomePage() {
                   </h2>
                   <div className="desktop:mt-1 mt-0.5 flex flex-none">
                     {project.engagement !== null && (
-                      <StatusTag status={project.engagement.status} />
+                      <StatusTag
+                        status={project.engagement.status}
+                        needsAction={
+                          project.engagement.status === 'TESTING' &&
+                          project.engagement.report_due_at !== null &&
+                          new Date(project.engagement.report_due_at).getTime() <
+                            now
+                        }
+                      />
                     )}
                     {project.engagement === null &&
                       project.recruitment_status === 'recruiting' && (

@@ -23,6 +23,8 @@ export function Progress({
   busy,
   onPay,
   onProvideEnvironment,
+  onExtendDeadline,
+  onRefund,
 }: {
   project: Pick<OwnerProject, 'id' | 'name'> & {
     details: Pick<OwnerProject['details'], 'testPeriod'>
@@ -30,11 +32,14 @@ export function Progress({
   status: ProjectStatus
   details: EngagementDetails
   // A real engagement only. The mock projects leave these out: their 付款
-  // does nothing and 已提供環境 only changes what is on screen
+  // does nothing, 已提供環境 only changes what is on screen and 處理逾期's
+  // 送出選擇 only closes the dialog
   environmentProvided?: boolean
   busy?: boolean
   onPay?: () => Promise<void>
   onProvideEnvironment?: () => Promise<void>
+  onExtendDeadline?: (newDueAt: Date) => Promise<void>
+  onRefund?: () => Promise<void>
 }) {
   const [envDialogOpen, setEnvDialogOpen] = useState(false)
   const [envProvided, setEnvProvided] = useState(false)
@@ -319,6 +324,9 @@ export function Progress({
           onOpenChange={setOverdueDialogOpen}
           testerName={tester.fullName}
           deadline={deadline}
+          busy={busy}
+          onExtend={onExtendDeadline}
+          onRefund={onRefund}
         />
       )}
 

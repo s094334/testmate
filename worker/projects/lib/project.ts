@@ -82,6 +82,7 @@ export const projectSchema = z.object({
       ]),
       // null: no nickname yet, before payment
       tester_name: z.string().nullable(),
+      report_due_at: z.iso.datetime().nullable(),
     })
     .nullable(),
   confidential: z
@@ -144,6 +145,7 @@ export const activeEngagementColumns = {
   status: engagements.status,
   realName: testerProfiles.realName,
   nickname: testerProfiles.nickname,
+  reportDueAt: engagements.reportDueAt,
 }
 
 // projectSchema's engagement out of activeEngagementColumns. Every column is
@@ -154,6 +156,7 @@ export function engagementSummaryOf(
     status: (typeof engagements.$inferSelect)['status'] | null
     realName: string | null
     nickname: string | null
+    reportDueAt: Date | null
   } | null
 ) {
   if (!engagement?.id || !engagement.status) return null
@@ -166,6 +169,7 @@ export function engagementSummaryOf(
       realName: engagement.realName ?? '',
       nickname: engagement.nickname ?? '',
     }),
+    report_due_at: engagement.reportDueAt,
   }
 }
 

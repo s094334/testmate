@@ -9,7 +9,9 @@ import {
 import { ApiError } from '@/api/client'
 import {
   useEngagement,
+  useExtendDeadline,
   useProvideEnvironment,
+  useRefund,
   useSimulatePayment,
 } from '@/api/engagements'
 import { useProject } from '@/api/projects'
@@ -170,8 +172,9 @@ function toastError(error: Error) {
   })
 }
 
-// 測試進度 of a real engagement. 付款 and 已提供環境 send their requests;
-// from TESTING on, the buttons are the mock flow's, which do nothing yet
+// 測試進度 of a real engagement. 付款, 已提供環境 and 處理逾期 (延後 or 退款)
+// send their requests; the other buttons from TESTING on are the mock
+// flow's, which do nothing yet
 function EngagementProgress({
   project,
   engagementId,
@@ -183,6 +186,8 @@ function EngagementProgress({
   const queryClient = useQueryClient()
   const pay = useSimulatePayment(engagementId)
   const provideEnvironment = useProvideEnvironment(engagementId)
+  const extendDeadline = useExtendDeadline(engagementId)
+  const refund = useRefund(engagementId)
   // One request at a time, as in ApiProject
   const sending = useRef(false)
 
@@ -254,9 +259,15 @@ function EngagementProgress({
               day: '2-digit',
             })
           : undefined,
+        submitDeadline: engagement.report_due_at ?? undefined,
       }}
       environmentProvided={!!engagement.environment_provided_at}
-      busy={pay.isPending || provideEnvironment.isPending}
+      busy={
+        pay.isPending ||
+        provideEnvironment.isPending ||
+        extendDeadline.isPending ||
+        refund.isPending
+      }
       onPay={() =>
         send(
           () => pay.mutateAsync(),
@@ -268,6 +279,21 @@ function EngagementProgress({
           () => provideEnvironment.mutateAsync(),
           (latest) =>
             latest?.status === 'FUNDED' && !latest.environment_provided_at
+        )
+      }
+      onExtendDeadline={(newDueAt) =>
+        send(
+          () => extendDeadline.mutateAsync(newDueAt),
+          (latest) =>
+            latest?.status === 'TESTING' &&
+            !!latest.report_due_at &&
+            new Date(latest.report_due_at).getTime() < Date.now()
+        )
+      }
+      onRefund={() =>
+        send(
+          () => refund.mutateAsync(),
+          (latest) => latest?.status === 'TESTING'
         )
       }
     />
