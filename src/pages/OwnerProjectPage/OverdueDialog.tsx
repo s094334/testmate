@@ -95,9 +95,7 @@ export function OverdueDialog({
                 />
                 <span className="flex flex-col">
                   <b className="text-[18px]">不延後，專案取消</b>
-                  <span className="text-ink-muted">
-                    報酬將退還給你，專案狀態會改成「已退款」
-                  </span>
+                  <span className="text-ink-muted">報酬將退還給你</span>
                 </span>
               </label>
             </div>
