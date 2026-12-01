@@ -1,7 +1,16 @@
 // engagementMachine: the only place that writes engagements.status.
 // Each transition says the status it starts from, the side that may ask for
 // it and the status it ends in, as in PRD's table of transitions.
-import { and, eq, exists, gt, isNotNull, isNull, type SQL } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  exists,
+  gt,
+  isNotNull,
+  isNull,
+  lte,
+  type SQL,
+} from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { ndaVersion } from '../../../shared/nda'
@@ -36,9 +45,11 @@ type Transition = {
     // INVALID_STATE when left out
     code?: 'REPORT_OVERDUE'
   }
-  // A column that must still be empty, for a change that keeps the status
-  // and can only happen once
-  once?: { column: 'environmentProvidedAt'; done: string }
+  // A deadline that must have passed, for a transition that answers it
+  after?: { column: 'reportDueAt'; notYet: string }
+  // A column that must still be empty or false, for a change that can only
+  // happen once
+  once?: { column: 'environmentProvidedAt' | 'deadlineExtended'; done: string }
   // A column an earlier step must have set, and the 409 when it has not
   needs?: {
     column: 'environmentProvidedAt'
@@ -177,7 +188,41 @@ export const transitions = {
       rejectionCount: engagement.rejectionCount + 1,
     }),
   },
+  // API.md 38 and 39 ask for report_overdue_at, which the deadline job
+  // (phase 9, not there yet) sets a few minutes after report_due_at. Until
+  // then a passed report_due_at counts as overdue, as for submitReport.
+  // The job refunds once overdue_decision_due_at passes; nothing stops the
+  // owner before that yet. TODO: add it to `before` with the job
+  //
+  // The new report_due_at comes from the body, so
+  // worker/engagements/extend-deadline.ts adds it to `set`
+  extendDeadline: {
+    from: 'TESTING',
+    to: 'TESTING',
+    by: 'owner',
+    notAllowed: '這筆合作目前不能延後報告期限',
+    after: { column: 'reportDueAt', notYet: '報告還沒有逾期' },
+    once: { column: 'deadlineExtended', done: '報告期限已經延後過' },
+    set: () => ({ reportOverdueAt: null, deadlineExtended: true }),
+  },
+  // Without the ledger yet, nothing is refunded: no refund is written and
+  // settlement stays null, as with approve. TODO: write the full refund in
+  // the same batch once there is a ledger (phase 7)
+  refund: {
+    from: 'TESTING',
+    to: 'REFUNDED',
+    by: 'owner',
+    notAllowed: '這筆合作目前不能退款',
+    after: { column: 'reportDueAt', notYet: '報告還沒有逾期' },
+  },
 } satisfies Record<string, Transition>
+
+// The SQL side of `once`: a timestamp still null, or a flag still false
+function stillOnce(column: NonNullable<Transition['once']>['column']) {
+  return column === 'deadlineExtended'
+    ? eq(engagements.deadlineExtended, false)
+    : isNull(engagements[column])
+}
 
 // The 409 to answer with, or null when the transition can happen
 export function conflictOf(
@@ -196,6 +241,12 @@ export function conflictOf(
       code: transition.before.code ?? ('INVALID_STATE' as const),
       message: transition.before.passed,
     }
+  }
+  if (
+    transition.after &&
+    (engagement[transition.after.column]?.getTime() ?? Infinity) > now.getTime()
+  ) {
+    return { code: 'INVALID_STATE' as const, message: transition.after.notYet }
   }
   if (transition.once && engagement[transition.once.column]) {
     return { code: 'INVALID_STATE' as const, message: transition.once.done }
@@ -279,7 +330,9 @@ export async function runTransition(
                 eq(engagements.status, transition.from),
                 transition.before &&
                   gt(engagements[transition.before.column], now),
-                transition.once && isNull(engagements[transition.once.column]),
+                transition.after &&
+                  lte(engagements[transition.after.column], now),
+                transition.once && stillOnce(transition.once.column),
                 transition.needs &&
                   isNotNull(engagements[transition.needs.column])
               )
