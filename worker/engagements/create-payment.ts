@@ -1,6 +1,6 @@
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
-import { and, eq, exists, gt, notExists } from 'drizzle-orm'
-import { createDb, insertWhere, isUniqueViolation, type Db } from '../db'
+import { and, eq, exists, gt } from 'drizzle-orm'
+import { createDb, insertWhere, saveTogether } from '../db'
 import { engagements, paymentOrders } from '../db/schema'
 import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
@@ -31,16 +31,7 @@ export const createPaymentRoute = createRoute({
   responses: {
     201: {
       description:
-        '建立新的付款單，金額為專案的 reward；回傳前端要以 POST 表單送往藍新的網址與欄位',
-      content: {
-        'application/json': {
-          schema: z.object({ data: paymentSchema, error: z.null() }),
-        },
-      },
-    },
-    200: {
-      description:
-        '已有 pending 的付款單，回傳同一張；TradeInfo 每次重新產生（TimeStamp 為現在）',
+        '每次都建立新的付款單（新的訂單編號），金額為專案的 reward；原本 pending 的付款單改為 failed。回傳前端要以 POST 表單送往藍新的網址與欄位',
       content: {
         'application/json': {
           schema: z.object({ data: paymentSchema, error: z.null() }),
@@ -89,42 +80,54 @@ export const createPayment: RouteHandler<
     throw new Error('NewebPay secrets are not set')
   }
 
-  // Written only if there is no pending order yet and the engagement can
-  // still be paid, so two presses at once make one order between them. The
-  // partial unique index stops the second where the check alone would not
-  // (PostgreSQL), which ends the same way: the order read back is the first's
+  // Every press opens a new order, never the pending one again: it may have
+  // been left on a closed page, past TradeLimit or failed with no notice, and
+  // NewebPay may not take its MerchantOrderNo twice. The old order turns
+  // failed in the same batch; paid after all, the notice still takes it in,
+  // or refunds it as a late payment once the engagement is funded
   const newId = crypto.randomUUID()
-  await insertWhere(
-    db,
-    paymentOrders,
-    {
-      id: newId,
-      engagementId: id,
-      // At most 30 letters, digits and underscores, unique in the shop
-      // (manual p.31); dev and the live site may share one test shop
-      merchantOrderNo: crypto.randomUUID().replaceAll('-', '').slice(0, 30),
-      amount: parties.reward,
-      status: 'pending',
-      createdAt: now,
-    },
-    exists(
-      db
-        .select({ id: engagements.id })
-        .from(engagements)
-        .where(
-          and(
-            eq(engagements.id, id),
-            eq(engagements.status, 'PENDING_PAYMENT'),
-            gt(engagements.paymentDueAt, now),
-            notExists(pendingOrders(db, id))
-          )
+  await saveTogether(db, [
+    db
+      .update(paymentOrders)
+      .set({ status: 'failed' })
+      .where(
+        and(
+          eq(paymentOrders.engagementId, id),
+          eq(paymentOrders.status, 'pending')
         )
-    )
-  ).catch((err) => {
-    if (!isUniqueViolation(err, paymentOrders.engagementId)) throw err
-  })
+      ),
+    insertWhere(
+      db,
+      paymentOrders,
+      {
+        id: newId,
+        engagementId: id,
+        // At most 30 letters, digits and underscores, unique in the shop
+        // (manual p.31); dev and the live site may share one test shop
+        merchantOrderNo: crypto.randomUUID().replaceAll('-', '').slice(0, 30),
+        amount: parties.reward,
+        status: 'pending',
+        createdAt: now,
+      },
+      exists(
+        db
+          .select({ id: engagements.id })
+          .from(engagements)
+          .where(
+            and(
+              eq(engagements.id, id),
+              eq(engagements.status, 'PENDING_PAYMENT'),
+              gt(engagements.paymentDueAt, now)
+            )
+          )
+      )
+    ),
+  ])
 
-  const [order] = await pendingOrders(db, id)
+  const [order] = await db
+    .select()
+    .from(paymentOrders)
+    .where(eq(paymentOrders.id, newId))
   if (!order) {
     return fail(c, 409, 'INVALID_STATE', transitions.fund.notAllowed)
   }
@@ -153,18 +156,6 @@ export const createPayment: RouteHandler<
         }
       ),
     },
-    order.id === newId ? 201 : 200
+    201
   )
-}
-
-function pendingOrders(db: Db, engagementId: string) {
-  return db
-    .select()
-    .from(paymentOrders)
-    .where(
-      and(
-        eq(paymentOrders.engagementId, engagementId),
-        eq(paymentOrders.status, 'pending')
-      )
-    )
 }
