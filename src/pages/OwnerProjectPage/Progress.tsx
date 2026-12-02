@@ -13,6 +13,7 @@ import { statusLabels, type ProjectStatus } from '@/data/tester'
 import { Countdown } from '@/pages/TesterProjectPage/Countdown'
 import { DisputeDialog } from './DisputeDialog'
 import { OverdueDialog } from './OverdueDialog'
+import { PayDialog } from './PayDialog'
 import { RateDialog, type Rating } from './RateDialog'
 import { SendEnvDialog } from './SendEnvDialog'
 
@@ -31,12 +32,14 @@ export function Progress({
 }: {
   project: Pick<OwnerProject, 'id' | 'name'> & {
     details: Pick<OwnerProject['details'], 'testPeriod'>
+    // A real project only; the mock projects have no reward
+    reward?: number
   }
   status: ProjectStatus
   details: EngagementDetails
   // A real engagement only. The mock projects leave these out: their 付款
-  // does nothing, 已提供環境 and 評價 only change what is on screen and
-  // 處理逾期's 送出選擇 only closes the dialog
+  // does nothing (no 付款 dialog opens), 已提供環境 and 評價 only change
+  // what is on screen and 處理逾期's 送出選擇 only closes the dialog
   environmentProvided?: boolean
   busy?: boolean
   onPay?: () => Promise<void>
@@ -46,6 +49,7 @@ export function Progress({
   savedRating?: Rating | null
   onRate?: (rating: Rating) => Promise<void>
 }) {
+  const [payDialogOpen, setPayDialogOpen] = useState(false)
   const [envDialogOpen, setEnvDialogOpen] = useState(false)
   const [envProvided, setEnvProvided] = useState(false)
   const [overdueDialogOpen, setOverdueDialogOpen] = useState(false)
@@ -207,7 +211,7 @@ export function Progress({
           {status === 'PENDING_PAYMENT' && (
             <button
               type="button"
-              onClick={onPay}
+              onClick={() => setPayDialogOpen(true)}
               disabled={busy}
               className="btn btn-primary"
             >
@@ -315,6 +319,21 @@ export function Progress({
             )}
         </div>
       </div>
+
+      {status === 'PENDING_PAYMENT' &&
+        project.reward !== undefined &&
+        onPay && (
+          <PayDialog
+            open={payDialogOpen}
+            onOpenChange={setPayDialogOpen}
+            testerName={tester.fullName}
+            projectName={project.name}
+            testPeriod={project.details.testPeriod}
+            reward={project.reward}
+            busy={busy}
+            onPay={onPay}
+          />
+        )}
 
       {status === 'FUNDED' && (
         <SendEnvDialog

@@ -8,16 +8,22 @@ import {
 } from '@/api/applications'
 import { ApiError } from '@/api/client'
 import {
+  useCreatePayment,
   useEngagement,
   useExtendDeadline,
   useProvideEnvironment,
   useRefund,
-  useSimulatePayment,
 } from '@/api/engagements'
 import { useProject } from '@/api/projects'
 import { useSaveRating } from '@/api/ratings'
 import { useSession } from '@/api/session'
-import type { Application, Engagement, Project, TesterCard } from '@/api/types'
+import type {
+  Application,
+  CreatedPayment,
+  Engagement,
+  Project,
+  TesterCard,
+} from '@/api/types'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { InfoIcon } from '@/components/icons/InfoIcon'
 import { toast } from '@/components/ui/toast'
@@ -173,9 +179,36 @@ function toastError(error: Error) {
   })
 }
 
-// 測試進度 of a real engagement. 付款, 已提供環境, 處理逾期 (延後 or 退款)
-// and 評價 send their requests; 爭議處理 is still the mock flow's, which
-// does nothing yet
+// 藍新 takes a payment only from the browser itself posting this form, not
+// from fetch or our server, so the whole page leaves for 藍新. Any other
+// host is refused, so a tampered reply cannot send the owner elsewhere
+function postToNewebPay({ action_url, fields }: CreatedPayment) {
+  const url = new URL(action_url)
+  if (
+    url.protocol !== 'https:' ||
+    (url.host !== 'ccore.newebpay.com' && url.host !== 'core.newebpay.com')
+  ) {
+    throw new Error(`Not a 藍新 payment page: ${url.host}`)
+  }
+
+  const form = document.createElement('form')
+  form.method = 'post'
+  form.action = url.href
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement('input')
+    input.type = 'hidden'
+    input.name = name
+    input.value = value
+    form.append(input)
+  }
+  document.body.append(form)
+  form.submit()
+}
+
+// 測試進度 of a real engagement. 付款 takes the owner to 藍新, but 藍新's
+// notice is not handled yet, so the engagement stays PENDING_PAYMENT after
+// paying. 已提供環境, 處理逾期 (延後 or 退款) and 評價 send their requests;
+// 爭議處理 is still the mock flow's, which does nothing yet
 function EngagementProgress({
   project,
   engagementId,
@@ -185,7 +218,7 @@ function EngagementProgress({
 }) {
   const { data: engagement, isError } = useEngagement(engagementId)
   const queryClient = useQueryClient()
-  const pay = useSimulatePayment(engagementId)
+  const createPayment = useCreatePayment(engagementId)
   const provideEnvironment = useProvideEnvironment(engagementId)
   const extendDeadline = useExtendDeadline(engagementId)
   const refund = useRefund(engagementId)
@@ -233,6 +266,7 @@ function EngagementProgress({
         details: {
           testPeriod: `${project.start_date.replaceAll('-', '/')}–${project.end_date.replaceAll('-', '/')}`,
         },
+        reward: project.reward,
       }}
       status={engagement.status}
       details={{
@@ -266,7 +300,7 @@ function EngagementProgress({
       }}
       environmentProvided={!!engagement.environment_provided_at}
       busy={
-        pay.isPending ||
+        createPayment.isPending ||
         provideEnvironment.isPending ||
         extendDeadline.isPending ||
         refund.isPending ||
@@ -274,7 +308,7 @@ function EngagementProgress({
       }
       onPay={() =>
         send(
-          () => pay.mutateAsync(),
+          async () => postToNewebPay(await createPayment.mutateAsync()),
           (latest) => latest?.status === 'PENDING_PAYMENT'
         )
       }
