@@ -4,6 +4,7 @@ import { createDb } from '../db'
 import { disputeChoices, disputes, testReports } from '../db/schema'
 import { requireAuth, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
+import { notifyDisputeChosen, notifyDisputeResolved } from '../mail/notifier'
 import { disputeOf, disputeSchema, findLatestDispute } from './lib/dispute'
 import { transitions, transitionWrites, type Transition } from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
@@ -117,7 +118,11 @@ export const chooseDispute: RouteHandler<
           isNull(disputes.resolvedAt)
         )
       )
-      .returning({ id: disputes.id }),
+      // Both choices as this batch left them, the other side's included
+      .returning({
+        ownerChoice: disputes.ownerChoice,
+        testerChoice: disputes.testerChoice,
+      }),
     ...transitionWrites(
       db,
       {
@@ -162,12 +167,18 @@ export const chooseDispute: RouteHandler<
   ])
 
   // Nothing was written: a second press got in first
-  if (chosen.length === 0) {
+  const [choices] = chosen
+  if (!choices) {
     return fail(c, 409, 'ALREADY_CHOSEN', '已經送出過選擇，不能更改')
   }
 
-  // TODO: email the other side that a choice was sent, or both sides the
-  // result once they agree (phase 4 notifier); there is no mailer yet
+  // Batches run one at a time, so only the later of the two sees both
+  // choices here, and only one request emails the result
+  if (choices.ownerChoice === choices.testerChoice) {
+    notifyDisputeResolved(c, id, choice)
+  } else {
+    notifyDisputeChosen(c, id, side === 'owner' ? 'tester' : 'owner')
+  }
 
   const latest = await findLatestDispute(db, id)
   if (!latest) throw new Error(`Dispute of ${id} disappeared`)
