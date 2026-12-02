@@ -142,7 +142,7 @@ export function DisputeDialog({
           {chosen && (
             <p className="bg-page border-line rounded-md border px-4 py-3">
               {dispute?.counterpart_choice
-                ? `負責人選了「${disputeChoiceLabels[dispute.counterpart_choice]}」，和你的選擇不同。`
+                ? `負責人選擇的處理方式不相同，期限到時會照下方敘述處理。`
                 : `你已選擇「${disputeChoiceLabels[chosen]}」，等負責人選擇。送出後不能更改。`}
             </p>
           )}

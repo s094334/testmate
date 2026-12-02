@@ -163,7 +163,7 @@ export function Progress({
               ? `請和${tester.fullName}協商後，回到平台選擇結果。`
               : dispute.counterpart_choice
                 ? '雙方的選擇不同，期限到時會照「未達成一致」處理。'
-                : `你已選擇「${disputeChoiceLabels[dispute.my_choice]}」，等${tester.fullName}選擇。`}
+                : `你已選擇「${disputeChoiceLabels[dispute.my_choice]}」，等測試人員選擇。`}
           </p>
         </div>
       )}
