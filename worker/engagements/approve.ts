@@ -16,7 +16,7 @@ export const approveRoute = createRoute({
   responses: {
     200: {
       description:
-        'SUBMITTED → COMPLETED；rating_due_at 為 7 天後。撥款待金流完成後補上',
+        'SUBMITTED → COMPLETED；rating_due_at 為 7 天後。帳本寫入 platform_fee（代管餘額的 15%，四捨五入到整數元）與 payout（其餘），代管餘額變成 0；代管餘額為 0（模擬付款入帳）時不寫帳本、settlement 為 null',
       content: {
         'application/json': {
           schema: z.object({ data: engagementSchema, error: z.null() }),

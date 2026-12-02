@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
+import type { Dispute } from '@/api/types'
 import {
+  disputeChoiceLabels,
   isMockJoinedProject,
   joinedProjectDetails,
   joinedProjects,
@@ -16,6 +18,7 @@ export function StatusBanner({
   rateExpired,
   waitingForEnvironment,
   rating,
+  dispute,
   onOpenEnvDialog,
   onOpenDisputeDialog,
   onOpenRateDialog,
@@ -27,6 +30,8 @@ export function StatusBanner({
   rateExpired: boolean
   waitingForEnvironment: boolean
   rating: Rating | null
+  // A real engagement only
+  dispute?: Dispute
   onOpenEnvDialog: () => void
   onOpenDisputeDialog: () => void
   onOpenRateDialog: () => void
@@ -111,11 +116,20 @@ export function StatusBanner({
       )}
       {project.status === 'DISPUTED' && (
         <p className="tablet:text-[18px] font-bold">
-          驗收結果有爭議，請和負責人協商後，回平台選擇結果
+          {!dispute?.my_choice
+            ? '驗收結果有爭議，請和負責人協商後，回平台選擇結果'
+            : dispute.counterpart_choice
+              ? '雙方的選擇不同，期限到時會照「未達成一致」處理'
+              : `你已選擇「${disputeChoiceLabels[dispute.my_choice]}」，等負責人選擇`}
         </p>
       )}
       {project.status === 'COMPLETED' && (
-        <p className="tablet:text-[18px] font-bold">驗收通過，報酬將撥款給你</p>
+        <p className="tablet:text-[18px] font-bold">
+          驗收通過，報酬
+          {detail.settlement &&
+            `（扣完平台費為 NT$ ${detail.settlement.payout.toLocaleString('zh-TW')}）`}
+          將撥款給你
+        </p>
       )}
       {project.status === 'CANCELLED' && (
         <p className="tablet:text-[18px] font-bold">這筆媒合已取消</p>

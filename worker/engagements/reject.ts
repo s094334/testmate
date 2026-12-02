@@ -1,14 +1,26 @@
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { and, eq, exists, sql } from 'drizzle-orm'
 import { createDb, insertWhere, isNotNullViolation } from '../db'
-import { engagements, reportRejections, testReports } from '../db/schema'
+import {
+  disputes,
+  engagements,
+  reportRejections,
+  testReports,
+} from '../db/schema'
 import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { engagementSchema } from './lib/engagement'
-import { conflictOf, runTransition, transitions } from './lib/machine'
+import {
+  conflictOf,
+  notBeforeEndDate,
+  runTransition,
+  transitions,
+} from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
 import { stopUnless } from './lib/report'
 import { notifyRejected } from '../mail/notifier'
+
+const day = 24 * 60 * 60 * 1000
 
 const rejectBody = z.object({
   reason: z
@@ -32,7 +44,7 @@ export const rejectRoute = createRoute({
   responses: {
     200: {
       description:
-        'SUBMITTED → TESTING，rejection_count + 1，報告回到草稿，report_due_at 為現在 + report_days。第 3 次退回暫不開放',
+        '第 1、2 次：SUBMITTED → TESTING，rejection_count + 1，報告回到草稿，report_due_at 為現在 + report_days。第 3 次：SUBMITTED → DISPUTED，rejection_count 維持 2，建立爭議',
       content: {
         'application/json': {
           schema: z.object({ data: engagementSchema, error: z.null() }),
@@ -51,7 +63,7 @@ export const rejectRoute = createRoute({
     404: { description: 'NOT_FOUND（合作不存在）' },
     409: {
       description:
-        'INVALID_STATE（狀態不是 SUBMITTED、已過 review_due_at、已經退回 2 次，或檢查後狀態又改變）',
+        'INVALID_STATE（狀態不是 SUBMITTED、已過 review_due_at，或檢查後狀態又改變）',
     },
   },
 })
@@ -71,20 +83,13 @@ export const reject: RouteHandler<typeof rejectRoute, AuthEnv> = async (c) => {
   if (sideOf(parties, userId) !== 'owner') {
     return fail(c, 403, 'FORBIDDEN', '沒有權限')
   }
-  const transition = transitions.reject
+  const { rejectionCount } = parties.engagement
+  const toDispute = rejectionCount >= 2
+  const transition = toDispute
+    ? transitions.rejectToDispute
+    : transitions.reject
   const conflict = conflictOf(transition, parties.engagement, new Date())
   if (conflict) return fail(c, 409, conflict.code, conflict.message)
-  // The 3rd rejection would start a dispute, which is not built yet. Until
-  // it is (API.md 30, 31), the owner can only approve after two
-  const { rejectionCount } = parties.engagement
-  if (rejectionCount >= 2) {
-    return fail(
-      c,
-      409,
-      'INVALID_STATE',
-      '這份報告已經退回 2 次，目前不能再退回'
-    )
-  }
 
   const [report] = await db
     .select({ id: testReports.id })
@@ -127,13 +132,28 @@ export const reject: RouteHandler<typeof rejectRoute, AuthEnv> = async (c) => {
             },
             happened
           ),
-          // Back to a draft the tester can change and send again. The owner
-          // still reads the last submission until then
-          db
-            .update(testReports)
-            .set({ status: 'draft', updatedAt: now })
-            .where(and(eq(testReports.id, report.id), happened)),
+          toDispute
+            ? insertWhere(
+                db,
+                disputes,
+                {
+                  engagementId: id,
+                  startedAt: now,
+                  disputeDueAt: notBeforeEndDate(
+                    now.getTime() + 7 * day,
+                    parties.endDate
+                  ),
+                },
+                happened
+              )
+            : // Back to a draft the tester can change and send again. The
+              // owner still reads the last submission until then
+              db
+                .update(testReports)
+                .set({ status: 'draft', updatedAt: now })
+                .where(and(eq(testReports.id, report.id), happened)),
         ],
+        uniqueColumns: [disputes.engagementId],
       },
       id,
       userId
@@ -144,7 +164,9 @@ export const reject: RouteHandler<typeof rejectRoute, AuthEnv> = async (c) => {
       return fail(c, status, code, message)
     }
 
-    notifyRejected(c, id, reason)
+    // TODO: on the 3rd time, email the tester about the dispute and its
+    // deadline instead; the owner gets nothing, they sent it back
+    if (!toDispute) notifyRejected(c, id, reason)
 
     return ok(c, result.engagement)
   } catch (err) {

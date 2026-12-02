@@ -23,17 +23,20 @@ import {
 } from '../../db/schema'
 import { findEngagement } from './engagement'
 import { findParties, sideOf, type Side } from './parties'
+import { settle } from './settlement'
 
 type EngagementStatus = (typeof engagementStatuses)[number]
 type EngagementRow = typeof engagements.$inferSelect
 
 const day = 24 * 60 * 60 * 1000
 
-type Transition = {
+export type Transition = {
   from: EngagementStatus
   to: EngagementStatus
-  // 'system' for a change no user asks for, such as a payment notice
-  by: Side | 'system'
+  // 'system' for a change no user asks for, such as a payment notice.
+  // 'either' for one that whichever side acts second brings about, such as
+  // a dispute both sides agreed on
+  by: Side | 'system' | 'either'
   // The 409 message when the status is not `from`
   notAllowed: string
   // A deadline the transition must come before; from that moment the
@@ -64,10 +67,12 @@ type Transition = {
     engagement: EngagementRow
   ) => Partial<typeof engagements.$inferInsert>
   // Other rows written in the same batch. Each one has to hold `happened`,
-  // so it is written only when the transition is
+  // so it is written only when the transition is. The escrow balance is as
+  // read before the batch, as the engagement is
   alsoWrite?: (args: {
     db: Db
     engagement: EngagementRow
+    escrowBalance: number
     now: Date
     happened: SQL
   }) => BatchItem<'sqlite'>[]
@@ -98,9 +103,10 @@ export const transitions = {
     ],
     uniqueColumns: [ndaSignatures.engagementId],
   },
-  // For now only from POST /api/engagements/{id}/simulate-payment, which
-  // stands in for 藍新's payment notice. Without the ledger yet, no escrow_in
-  // is written. TODO: write escrow_in in the same batch once there is a ledger
+  // From 藍新's payment notice: worker/payments/notify.ts adds the paid order
+  // and its escrow_in as alsoWrite. Also from the development-only
+  // POST /api/engagements/{id}/simulate-payment, which has no order and
+  // writes no escrow_in
   fund: {
     from: 'PENDING_PAYMENT',
     to: 'FUNDED',
@@ -150,33 +156,23 @@ export const transitions = {
       passed: '報告已逾期，負責人延期前不能送出',
       code: 'REPORT_OVERDUE',
     },
-    // The later of 3 days from now and the end of end_date in Taiwan
-    // (23:59:59 there is 15:59:59 UTC), again on every submission
+    // Worked out again on every submission
     set: (now, project) => ({
-      reviewDueAt: new Date(
-        Math.max(
-          now.getTime() + 3 * day,
-          new Date(`${project.endDate}T15:59:59.000Z`).getTime()
-        )
-      ),
+      reviewDueAt: notBeforeEndDate(now.getTime() + 3 * day, project.endDate),
     }),
   },
   // Past review_due_at the deadline job (phase 9, not there yet) approves
-  // it; the owner may still approve first, the outcome is the same.
-  // Without the ledger yet, nothing is paid out: no payout or platform fee
-  // is written, as with fund. TODO: pay out in the same batch (phase 7)
+  // it; the owner may still approve first, the outcome is the same
   approve: {
     from: 'SUBMITTED',
     to: 'COMPLETED',
     by: 'owner',
     notAllowed: '這筆合作目前不能驗收',
     set: (now) => ({ ratingDueAt: new Date(now.getTime() + 7 * day) }),
+    alsoWrite: (args) => settle('full_payout', args),
   },
   // The 1st and 2nd time. The rejection itself and the report back to
-  // draft are added by worker/engagements/reject.ts as alsoWrite. The 3rd,
-  // SUBMITTED → DISPUTED with rejection_count kept at 2, is refused until
-  // disputes are built (API.md 30, 31 and the Dispute table); add it here
-  // as its own transition then
+  // draft are added by worker/engagements/reject.ts as alsoWrite
   reject: {
     from: 'SUBMITTED',
     to: 'TESTING',
@@ -187,6 +183,46 @@ export const transitions = {
       reportDueAt: new Date(now.getTime() + project.reportDays * day),
       rejectionCount: engagement.rejectionCount + 1,
     }),
+  },
+  // The 3rd time: rejection_count stays at 2, so after a continue the next
+  // rejection is a dispute again. The rejection and the new dispute are
+  // added by worker/engagements/reject.ts as alsoWrite. The report stays
+  // submitted until the two sides choose continue
+  rejectToDispute: {
+    from: 'SUBMITTED',
+    to: 'DISPUTED',
+    by: 'owner',
+    notAllowed: '這筆合作目前不能退回報告',
+    before: { column: 'reviewDueAt', passed: '已經超過驗收期限' },
+  },
+  // When both sides choose the same (API.md 31). The choice, the dispute's
+  // result and, for continue, the report back to draft are added by
+  // worker/engagements/choose-dispute.ts
+  disputeContinue: {
+    from: 'DISPUTED',
+    to: 'TESTING',
+    by: 'either',
+    notAllowed: '這筆合作目前不在爭議處理中',
+    set: (now, project) => ({
+      reportDueAt: new Date(now.getTime() + project.reportDays * day),
+    }),
+  },
+  // Paid out as with approve
+  disputeComplete: {
+    from: 'DISPUTED',
+    to: 'COMPLETED',
+    by: 'either',
+    notAllowed: '這筆合作目前不在爭議處理中',
+    set: (now) => ({ ratingDueAt: new Date(now.getTime() + 7 * day) }),
+    alsoWrite: (args) => settle('full_payout', args),
+  },
+  // Refunded as with refund
+  disputeTerminate: {
+    from: 'DISPUTED',
+    to: 'REFUNDED',
+    by: 'either',
+    notAllowed: '這筆合作目前不在爭議處理中',
+    alsoWrite: (args) => settle('full_refund', args),
   },
   // API.md 38 and 39 ask for report_overdue_at, which the deadline job
   // (phase 9, not there yet) sets a few minutes after report_due_at. Until
@@ -207,17 +243,23 @@ export const transitions = {
     after: { column: 'reportDueAt', notYet: '報告還沒有逾期' },
     set: () => ({ reportOverdueAt: null, deadlineExtended: true }),
   },
-  // Without the ledger yet, nothing is refunded: no refund is written and
-  // settlement stays null, as with approve. TODO: write the full refund in
-  // the same batch once there is a ledger (phase 7)
   refund: {
     from: 'TESTING',
     to: 'REFUNDED',
     by: 'owner',
     notAllowed: '這筆合作目前不能退款',
     after: { column: 'reportDueAt', notYet: '報告還沒有逾期' },
+    alsoWrite: (args) => settle('full_refund', args),
   },
 } satisfies Record<string, Transition>
+
+// `time`, or the end of end_date in Taiwan when that is later
+// (23:59:59 there is 15:59:59 UTC)
+export function notBeforeEndDate(time: number, endDate: string) {
+  return new Date(
+    Math.max(time, new Date(`${endDate}T15:59:59.000Z`).getTime())
+  )
+}
 
 // The 409 to answer with, or null when the transition can happen
 export function conflictOf(
@@ -279,9 +321,10 @@ export async function runTransition(
   const parties = await findParties(db, id)
 
   if (!parties) return refused(404, 'NOT_FOUND', '找不到這筆合作')
+  const actor = userId === undefined ? 'system' : sideOf(parties, userId)
   if (
-    (userId === undefined ? 'system' : sideOf(parties, userId)) !==
-    transition.by
+    actor === null ||
+    (transition.by === 'either' ? actor === 'system' : actor !== transition.by)
   ) {
     return refused(403, 'FORBIDDEN', '沒有權限')
   }
@@ -289,72 +332,12 @@ export async function runTransition(
   const conflict = conflictOf(transition, parties.engagement, now)
   if (conflict) return refused(409, conflict.code, conflict.message)
 
-  // The check above is read before the batch, and the status can change in
-  // between: a second press, the deadline job. So the event goes first, only
-  // if the engagement is still as checked; every other write holds that the
-  // event is there, which a fresh id can only be when this batch wrote it.
-  // Either all of them happen or none: a batch is one transaction
   const eventId = crypto.randomUUID()
-  const happened = exists(
-    db
-      .select({ id: engagementEvents.id })
-      .from(engagementEvents)
-      .where(eq(engagementEvents.id, eventId))
-  )
-
   try {
-    await saveTogether(db, [
-      insertWhere(
-        db,
-        engagementEvents,
-        {
-          id: eventId,
-          engagementId: id,
-          fromStatus: transition.from,
-          toStatus: transition.to,
-          actor: transition.by,
-          createdAt: now,
-        },
-        exists(
-          db
-            .select({ id: engagements.id })
-            .from(engagements)
-            .where(
-              and(
-                eq(engagements.id, id),
-                eq(engagements.status, transition.from),
-                transition.before &&
-                  gt(engagements[transition.before.column], now),
-                transition.after &&
-                  lte(engagements[transition.after.column], now),
-                transition.once && isNull(engagements[transition.once.column]),
-                transition.needs &&
-                  isNotNull(engagements[transition.needs.column])
-              )
-            )
-        )
-      ),
-      ...(transition.alsoWrite?.({
-        db,
-        engagement: parties.engagement,
-        now,
-        happened,
-      }) ?? []),
-      db
-        .update(engagements)
-        .set({
-          ...transition.set?.(now, parties, parties.engagement),
-          status: transition.to,
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(engagements.id, id),
-            eq(engagements.status, transition.from),
-            happened
-          )
-        ),
-    ])
+    await saveTogether(
+      db,
+      transitionWrites(db, transition, { parties, now, actor, eventId })
+    )
   } catch (err) {
     if (
       transition.uniqueColumns?.some((column) => isUniqueViolation(err, column))
@@ -381,6 +364,96 @@ export async function runTransition(
   const engagement = await findEngagement(db, id, userId)
   if (!engagement) throw new Error(`Engagement ${id} disappeared`)
   return { engagement }
+}
+
+// The writes of a transition, for runTransition, or for a caller that needs
+// other writes before them in the same batch (a dispute choice). Whether
+// actor may ask for it is checked by the caller.
+// The checks before the batch are read earlier, and the status can change in
+// between: a second press, the deadline job. So the event goes first, only
+// if the engagement is still as checked and `when` holds; every other write
+// holds that the event is there, which a fresh id can only be when this
+// batch wrote it. Either all of them happen or none: a batch is one
+// transaction
+export function transitionWrites(
+  db: Db,
+  transition: Transition,
+  {
+    parties,
+    now,
+    actor,
+    eventId,
+    when,
+  }: {
+    parties: NonNullable<Awaited<ReturnType<typeof findParties>>>
+    now: Date
+    actor: Side | 'system'
+    eventId: string
+    when?: SQL
+  }
+): BatchItem<'sqlite'>[] {
+  const id = parties.engagement.id
+  const happened = exists(
+    db
+      .select({ id: engagementEvents.id })
+      .from(engagementEvents)
+      .where(eq(engagementEvents.id, eventId))
+  )
+
+  return [
+    insertWhere(
+      db,
+      engagementEvents,
+      {
+        id: eventId,
+        engagementId: id,
+        fromStatus: transition.from,
+        toStatus: transition.to,
+        actor,
+        createdAt: now,
+      },
+      exists(
+        db
+          .select({ id: engagements.id })
+          .from(engagements)
+          .where(
+            and(
+              eq(engagements.id, id),
+              eq(engagements.status, transition.from),
+              transition.before &&
+                gt(engagements[transition.before.column], now),
+              transition.after &&
+                lte(engagements[transition.after.column], now),
+              transition.once && isNull(engagements[transition.once.column]),
+              transition.needs &&
+                isNotNull(engagements[transition.needs.column]),
+              when
+            )
+          )
+      )
+    ),
+    ...(transition.alsoWrite?.({
+      db,
+      engagement: parties.engagement,
+      escrowBalance: parties.escrowBalance,
+      now,
+      happened,
+    }) ?? []),
+    db
+      .update(engagements)
+      .set({
+        ...transition.set?.(now, parties, parties.engagement),
+        status: transition.to,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(engagements.id, id),
+          eq(engagements.status, transition.from),
+          happened
+        )
+      ),
+  ]
 }
 
 // Choosing an application (API.md 17) makes the engagement, so its first

@@ -1,6 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router'
 import {
   useDeclineApplication,
   useProjectApplications,
@@ -8,6 +14,9 @@ import {
 } from '@/api/applications'
 import { ApiError } from '@/api/client'
 import {
+  useChooseDispute,
+  useCreatePayment,
+  useDispute,
   useEngagement,
   useExtendDeadline,
   useProvideEnvironment,
@@ -17,7 +26,14 @@ import {
 import { useProject } from '@/api/projects'
 import { useSaveRating } from '@/api/ratings'
 import { useSession } from '@/api/session'
-import type { Application, Engagement, Project, TesterCard } from '@/api/types'
+import type {
+  Application,
+  CreatedPayment,
+  Dispute,
+  Engagement,
+  Project,
+  TesterCard,
+} from '@/api/types'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { InfoIcon } from '@/components/icons/InfoIcon'
 import { toast } from '@/components/ui/toast'
@@ -28,7 +44,7 @@ import {
   recruitCandidates,
   type RecruitCandidate,
 } from '@/data/owner'
-import { Progress } from './Progress'
+import { Progress, type PaymentCheck } from './Progress'
 import { Recruiting } from './Recruiting'
 
 export function OwnerProjectPage() {
@@ -173,9 +189,36 @@ function toastError(error: Error) {
   })
 }
 
-// 測試進度 of a real engagement. 付款, 已提供環境, 處理逾期 (延後 or 退款)
-// and 評價 send their requests; 爭議處理 is still the mock flow's, which
-// does nothing yet
+// 藍新 takes a payment only from the browser itself posting this form, not
+// from fetch or our server, so the whole page leaves for 藍新. Any other
+// host is refused, so a tampered reply cannot send the owner elsewhere
+function postToNewebPay({ action_url, fields }: CreatedPayment) {
+  const url = new URL(action_url)
+  if (
+    url.protocol !== 'https:' ||
+    (url.host !== 'ccore.newebpay.com' && url.host !== 'core.newebpay.com')
+  ) {
+    throw new Error(`Not a 藍新 payment page: ${url.host}`)
+  }
+
+  const form = document.createElement('form')
+  form.method = 'post'
+  form.action = url.href
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement('input')
+    input.type = 'hidden'
+    input.name = name
+    input.value = value
+    form.append(input)
+  }
+  document.body.append(form)
+  form.submit()
+}
+
+// 測試進度 of a real engagement. 付款 takes the owner to 藍新, whose
+// payment page sends them back through POST /api/payments/return to
+// ?payment=return here, or ?payment=failed when 藍新 says it failed.
+// 已提供環境, 處理逾期 (延後 or 退款), 爭議處理 and 評價 send their requests
 function EngagementProgress({
   project,
   engagementId,
@@ -183,15 +226,64 @@ function EngagementProgress({
   project: Project
   engagementId: string
 }) {
-  const { data: engagement, isError } = useEngagement(engagementId)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [paymentCheck, setPaymentCheck] = useState<PaymentCheck | null>(() =>
+    searchParams.get('payment') === 'return'
+      ? 'checking'
+      : searchParams.get('payment') === 'failed'
+        ? 'failed'
+        : null
+  )
+  const { data: engagement, isError } = useEngagement(
+    engagementId,
+    true,
+    paymentCheck === 'checking' ? 2000 : false
+  )
   const queryClient = useQueryClient()
-  const pay = useSimulatePayment(engagementId)
+  const createPayment = useCreatePayment(engagementId)
+  const simulatePayment = useSimulatePayment(engagementId)
   const provideEnvironment = useProvideEnvironment(engagementId)
   const extendDeadline = useExtendDeadline(engagementId)
   const refund = useRefund(engagementId)
+  const { data: dispute } = useDispute(
+    engagementId,
+    engagement?.status === 'DISPUTED'
+  )
+  const chooseDispute = useChooseDispute(engagementId)
   const saveRating = useSaveRating(engagementId)
   // One request at a time, as in ApiProject
   const sending = useRef(false)
+
+  // Only 藍新's payment notice changes the engagement, and it may come after
+  // the owner is back, so latest_payment still pending means wait
+  if (paymentCheck === 'checking' && engagement) {
+    if (engagement.status !== 'PENDING_PAYMENT') {
+      setPaymentCheck(engagement.status === 'FUNDED' ? 'funded' : null)
+    } else if (engagement.latest_payment?.status === 'failed') {
+      setPaymentCheck('failed')
+    } else if (engagement.latest_payment?.status === 'paid') {
+      // Paid after payment_due_at: the notice records it and refunds it
+      setPaymentCheck('late')
+    }
+  }
+
+  useEffect(() => {
+    if (paymentCheck !== 'checking') return
+    const timer = setTimeout(() => setPaymentCheck('timeout'), 60 * 1000)
+    return () => clearTimeout(timer)
+  }, [paymentCheck])
+
+  // Once there is an answer, so reloading the page does not wait again
+  useEffect(() => {
+    if (paymentCheck === 'checking' || !searchParams.has('payment')) return
+    setSearchParams(
+      (params) => {
+        params.delete('payment')
+        return params
+      },
+      { replace: true }
+    )
+  }, [paymentCheck, searchParams, setSearchParams])
 
   // A reply lost on the way may still have gone through. The mutation fails
   // only after the refetch, so the failure shows only when the engagement,
@@ -227,12 +319,16 @@ function EngagementProgress({
 
   return (
     <Progress
+      // A new key starts Progress again, which opens 付款完成
+      key={paymentCheck === 'funded' ? 'funded' : 'progress'}
+      paymentCheck={paymentCheck}
       project={{
         id: project.id,
         name: project.name,
         details: {
           testPeriod: `${project.start_date.replaceAll('-', '/')}–${project.end_date.replaceAll('-', '/')}`,
         },
+        reward: project.reward,
       }}
       status={engagement.status}
       details={{
@@ -263,20 +359,33 @@ function EngagementProgress({
           : undefined,
         submitDeadline: engagement.report_due_at ?? undefined,
         rateDeadline: engagement.rating_due_at ?? undefined,
+        disputeDeadline: dispute?.dispute_due_at,
       }}
       environmentProvided={!!engagement.environment_provided_at}
       busy={
-        pay.isPending ||
+        createPayment.isPending ||
+        simulatePayment.isPending ||
         provideEnvironment.isPending ||
         extendDeadline.isPending ||
         refund.isPending ||
+        chooseDispute.isPending ||
         saveRating.isPending
       }
       onPay={() =>
         send(
-          () => pay.mutateAsync(),
+          async () => postToNewebPay(await createPayment.mutateAsync()),
           (latest) => latest?.status === 'PENDING_PAYMENT'
         )
+      }
+      // Only shows the button: the API itself is off on dev and the live site
+      onSimulatePay={
+        import.meta.env.DEV
+          ? () =>
+              send(
+                () => simulatePayment.mutateAsync(),
+                (latest) => latest?.status === 'PENDING_PAYMENT'
+              )
+          : undefined
       }
       onProvideEnvironment={() =>
         send(
@@ -298,6 +407,20 @@ function EngagementProgress({
         send(
           () => refund.mutateAsync(),
           (latest) => latest?.status === 'TESTING'
+        )
+      }
+      dispute={dispute}
+      onChooseDispute={(choice) =>
+        send(
+          () => chooseDispute.mutateAsync(choice),
+          // Read again after the failure: the choice may have gone in
+          (latest) =>
+            latest?.status === 'DISPUTED' &&
+            !queryClient.getQueryData<Dispute>([
+              'engagements',
+              engagementId,
+              'dispute',
+            ])?.my_choice
         )
       }
       savedRating={

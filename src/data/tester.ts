@@ -23,6 +23,13 @@ export const statusLabels: Record<ProjectStatus, string> = {
   REFUNDED: '已取消',
 }
 
+// The same words as the options in both 爭議處理 dialogs
+export const disputeChoiceLabels = {
+  continue: '繼續進行',
+  complete: '已完成',
+  terminate: '結束專案',
+} as const
+
 export type Payout = {
   bankCode: string
   branchCode: string
@@ -237,6 +244,8 @@ export const joinedProjectDetails: Record<
     // SUBMITTED, COMPLETED
     submittedAt?: string
     paidAt?: string
+    // A real engagement only, from the ledger once 驗收通過 has paid out
+    settlement?: { payout: number }
   }
 > = {
   p1: {

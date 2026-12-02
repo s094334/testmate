@@ -13,6 +13,17 @@ export function useProjectApplications(projectId: string, enabled: boolean) {
   })
 }
 
+// The tester's own; a selected one is already under 參與的專案
+export function useMyApplications() {
+  return useQuery({
+    queryKey: ['applications', 'mine'],
+    queryFn: () =>
+      request<{ items: Application[] }>(
+        '/api/applications?status=pending&status=declined'
+      ),
+  })
+}
+
 export function useApply() {
   const queryClient = useQueryClient()
 
@@ -29,6 +40,7 @@ export function useApply() {
         (project) => project && { ...project, viewer: { applied: true } }
       )
       queryClient.invalidateQueries({ queryKey: ['projects'] })
+      queryClient.invalidateQueries({ queryKey: ['applications', 'mine'] })
     },
     onError: (error, projectId) => {
       // 409: already applied, or recruitment ended; the project shows which

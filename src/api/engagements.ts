@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from './client'
 import type {
   Attachment,
+  CreatedPayment,
+  Dispute,
+  DisputeChoice,
   Engagement,
   EngagementSummary,
   Nda,
@@ -16,11 +19,16 @@ export function useEngagements() {
   })
 }
 
-export function useEngagement(id: string, enabled = true) {
+export function useEngagement(
+  id: string,
+  enabled = true,
+  refetchInterval: number | false = false
+) {
   return useQuery({
     queryKey: ['engagements', id],
     queryFn: () => request<Engagement>(`/api/engagements/${id}`),
     enabled,
+    refetchInterval,
   })
 }
 
@@ -51,8 +59,25 @@ export function useSignNda(id: string) {
   })
 }
 
-// Temporary, remove after 藍新: makes the engagement FUNDED at once, standing
-// in for the payment page and 藍新's notice. Refetches as useSignNda does
+// Gives the form the page posts to 藍新. The engagement changes only when
+// 藍新's notice comes in, so a success reads nothing again. A failure
+// refetches as useSignNda does: after a 409 the engagement may no longer be
+// PENDING_PAYMENT
+export function useCreatePayment(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<CreatedPayment>(`/api/engagements/${id}/payments`, {
+        method: 'POST',
+      }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// For development only: makes the engagement FUNDED at once, standing in for
+// the payment page and 藍新's notice, which cannot reach a local machine.
+// The API answers 404 on dev and the live site. Refetches as useSignNda does
 export function useSimulatePayment(id: string) {
   const queryClient = useQueryClient()
 
@@ -159,6 +184,30 @@ export function useReject(id: string) {
       request<Engagement>(`/api/engagements/${id}/reject`, {
         method: 'POST',
         body: { reason },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+export function useDispute(id: string, enabled = true) {
+  return useQuery({
+    queryKey: ['engagements', id, 'dispute'],
+    queryFn: () => request<Dispute>(`/api/engagements/${id}/dispute`),
+    enabled,
+  })
+}
+
+// Refetches as useSignNda does, the dispute included
+export function useChooseDispute(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (choice: DisputeChoice) =>
+      request<Dispute>(`/api/engagements/${id}/dispute/choices`, {
+        method: 'POST',
+        body: { choice },
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['engagements'] }),

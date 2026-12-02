@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   check,
+  index,
   integer,
   sqliteTable,
   text,
@@ -145,6 +146,49 @@ export const engagementEvents = sqliteTable(
       'engagement_events_actor_values',
       oneOf(table.actor, engagementActors)
     ),
+  ]
+)
+
+export const disputeChoices = ['continue', 'complete', 'terminate'] as const
+// split: dispute_due_at passed before the two sides agreed
+export const disputeResults = [...disputeChoices, 'split'] as const
+
+// The talk after the 3rd rejection, made in the same batch as the move to
+// DISPUTED. A continue sends the engagement back to TESTING, so the next 3rd
+// rejection makes a new row and both sides choose again
+export const disputes = sqliteTable(
+  'disputes',
+  {
+    id: id(),
+    engagementId: text('engagement_id')
+      .notNull()
+      .references(() => engagements.id, { onDelete: 'restrict' }),
+    startedAt: timestamp('started_at').notNull(),
+    // The later of started_at + 7 days and the end of the project's end_date
+    // in Taiwan
+    disputeDueAt: timestamp('dispute_due_at').notNull(),
+    // Each side chooses once and cannot change it
+    ownerChoice: text('owner_choice', { enum: disputeChoices }),
+    testerChoice: text('tester_choice', { enum: disputeChoices }),
+    // Both set together, when the two choices agree or the deadline job splits
+    resolvedAt: timestamp('resolved_at'),
+    result: text('result', { enum: disputeResults }),
+  },
+  (table) => [
+    // Same as engagements_one_active_per_project: a partial unique index
+    uniqueIndex('disputes_one_open_per_engagement')
+      .on(table.engagementId)
+      .where(sql`${table.resolvedAt} is null`),
+    index('disputes_engagement_id_index').on(table.engagementId),
+    check(
+      'disputes_owner_choice_values',
+      oneOf(table.ownerChoice, disputeChoices)
+    ),
+    check(
+      'disputes_tester_choice_values',
+      oneOf(table.testerChoice, disputeChoices)
+    ),
+    check('disputes_result_values', oneOf(table.result, disputeResults)),
   ]
 )
 

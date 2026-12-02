@@ -8,13 +8,23 @@ import { MailIcon } from '@/components/icons/MailIcon'
 import { MinusCircleIcon } from '@/components/icons/MinusCircleIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import type { Dispute, DisputeChoice } from '@/api/types'
 import type { EngagementDetails, OwnerProject } from '@/data/owner'
-import { statusLabels, type ProjectStatus } from '@/data/tester'
+import {
+  disputeChoiceLabels,
+  statusLabels,
+  type ProjectStatus,
+} from '@/data/tester'
 import { Countdown } from '@/pages/TesterProjectPage/Countdown'
 import { DisputeDialog } from './DisputeDialog'
 import { OverdueDialog } from './OverdueDialog'
+import { PayDialog } from './PayDialog'
 import { RateDialog, type Rating } from './RateDialog'
 import { SendEnvDialog } from './SendEnvDialog'
+
+// After coming back from 藍新's payment page with ?payment=return; see
+// EngagementProgress
+export type PaymentCheck = 'checking' | 'funded' | 'failed' | 'late' | 'timeout'
 
 export function Progress({
   project,
@@ -23,30 +33,43 @@ export function Progress({
   environmentProvided,
   busy,
   onPay,
+  onSimulatePay,
   onProvideEnvironment,
   onExtendDeadline,
   onRefund,
+  dispute,
+  onChooseDispute,
   savedRating,
   onRate,
+  paymentCheck,
 }: {
   project: Pick<OwnerProject, 'id' | 'name'> & {
     details: Pick<OwnerProject['details'], 'testPeriod'>
+    // A real project only; the mock projects have no reward
+    reward?: number
   }
   status: ProjectStatus
   details: EngagementDetails
   // A real engagement only. The mock projects leave these out: their 付款
-  // does nothing, 已提供環境 and 評價 only change what is on screen and
-  // 處理逾期's 送出選擇 only closes the dialog
+  // does nothing (no 付款 dialog opens), 已提供環境 and 評價 only change
+  // what is on screen and 處理逾期's 送出選擇 only closes the dialog
   environmentProvided?: boolean
   busy?: boolean
   onPay?: () => Promise<void>
+  onSimulatePay?: () => Promise<void>
   onProvideEnvironment?: () => Promise<void>
   onExtendDeadline?: (newDueAt: Date) => Promise<void>
   onRefund?: () => Promise<void>
+  dispute?: Dispute
+  onChooseDispute?: (choice: DisputeChoice) => Promise<void>
   savedRating?: Rating | null
   onRate?: (rating: Rating) => Promise<void>
+  paymentCheck?: PaymentCheck | null
 }) {
-  const [envDialogOpen, setEnvDialogOpen] = useState(false)
+  const [payDialogOpen, setPayDialogOpen] = useState(false)
+  // 付款完成 opens by itself when the payment is seen coming in. Only read
+  // when Progress mounts, so EngagementProgress gives it a new key then
+  const [envDialogOpen, setEnvDialogOpen] = useState(paymentCheck === 'funded')
   const [envProvided, setEnvProvided] = useState(false)
   const [overdueDialogOpen, setOverdueDialogOpen] = useState(false)
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
@@ -136,7 +159,11 @@ export function Progress({
           <WarningIcon className="text-status-dispute-text mt-[3px] size-5 flex-none" />
           <p className="flex flex-col">
             <b className="text-status-dispute-text">驗收結果有爭議</b>
-            請和{tester.fullName}協商後，回到平台選擇結果。
+            {!dispute?.my_choice
+              ? `請和${tester.fullName}協商後，回到平台選擇結果。`
+              : dispute.counterpart_choice
+                ? '雙方的選擇不同，期限到時會照「未達成一致」處理。'
+                : `你已選擇「${disputeChoiceLabels[dispute.my_choice]}」，等測試人員選擇。`}
           </p>
         </div>
       )}
@@ -204,10 +231,12 @@ export function Progress({
         </div>
 
         <div className="tablet:items-end tablet:max-w-90 flex flex-none flex-col gap-2.5">
-          {status === 'PENDING_PAYMENT' && (
+          {/* Hidden, not disabled, while 付款確認中: a gray 付款 reads as
+              one more payment to make once it turns back on */}
+          {status === 'PENDING_PAYMENT' && paymentCheck !== 'checking' && (
             <button
               type="button"
-              onClick={onPay}
+              onClick={() => setPayDialogOpen(true)}
               disabled={busy}
               className="btn btn-primary"
             >
@@ -276,7 +305,15 @@ export function Progress({
           )}
           {status === 'PENDING_PAYMENT' && (
             <p className="text-ink-subtle tablet:text-right">
-              {details.ndaSignedAt} 已簽署保密協議，請在 3 天內付款
+              {paymentCheck === 'checking'
+                ? '付款確認中…'
+                : paymentCheck === 'failed'
+                  ? '付款沒有成功，請再試一次'
+                  : paymentCheck === 'late'
+                    ? '已超過付款期限，這筆款項會退回'
+                    : paymentCheck === 'timeout'
+                      ? '還沒收到付款結果，請稍後重新整理頁面'
+                      : `${details.ndaSignedAt} 已簽署保密協議，請在 3 天內付款`}
             </p>
           )}
           {status === 'TESTING' && !overdue && (
@@ -316,6 +353,22 @@ export function Progress({
         </div>
       </div>
 
+      {status === 'PENDING_PAYMENT' &&
+        project.reward !== undefined &&
+        onPay && (
+          <PayDialog
+            open={payDialogOpen}
+            onOpenChange={setPayDialogOpen}
+            testerName={tester.fullName}
+            projectName={project.name}
+            testPeriod={project.details.testPeriod}
+            reward={project.reward}
+            busy={busy}
+            onPay={onPay}
+            onSimulatePay={onSimulatePay}
+          />
+        )}
+
       {status === 'FUNDED' && (
         <SendEnvDialog
           open={envDialogOpen}
@@ -352,6 +405,9 @@ export function Progress({
           testerName={tester.fullName}
           testerEmail={tester.email}
           deadline={details.disputeDeadline}
+          dispute={dispute}
+          busy={busy}
+          onChoose={onChooseDispute}
         />
       )}
 
