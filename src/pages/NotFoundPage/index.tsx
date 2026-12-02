@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 export function NotFoundPage() {
   return (
     <section className="tablet:px-6 flex flex-1 flex-col items-center justify-center gap-4 px-4 py-16 text-center">
-      <h1 className="font-num tablet:text-[60px] text-title-page leading-none font-semibold tracking-[4px]">
+      <h1 className="font-num tablet:text-[60px] text-[40px] leading-none font-semibold tracking-[4px]">
         <span className="from-owner to-tester bg-linear-to-r bg-[length:100%_20px] bg-[position:0_92%] bg-no-repeat px-2">
           找不到這個頁面
         </span>
