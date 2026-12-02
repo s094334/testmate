@@ -185,6 +185,7 @@ export type OwnProject = {
     id: string
     status: Exclude<EngagementStatus, 'CANCELLED'> // 取消的合作不算
     tester_name: string | null // FUNDED 之前是暱稱；null：還沒填暱稱
+    report_due_at: string | null // null：還沒開始測試
   } | null
   created_at: string
 }
@@ -268,6 +269,7 @@ export type Engagement = {
   } | null
   start_due_at: string | null
   environment_provided_at: string | null
+  started_at: string | null // 第一次進入 TESTING 的時間
   report_due_at: string | null
   report_overdue_at: string | null
   overdue_decision_due_at: string | null
@@ -275,14 +277,7 @@ export type Engagement = {
   rejection_count: number
   review_due_at: string | null
   rating_due_at: string | null
-  my_rating: {
-    id: string
-    engagement_id: string
-    score: number
-    comment: string
-    submitted_at: string
-    published_at: string | null
-  } | null
+  my_rating: SubmittedRating | null
   counterpart_rated: boolean
   created_at: string
   // FUNDED 以後（不含 CANCELLED）才有；之前是 null
@@ -294,6 +289,45 @@ export type Engagement = {
     owner_contact: { real_name: string; phone: string; email: string }
     tester_contact: { real_name: string; phone: string; email: string }
   } | null
+}
+
+// API.md `Rating`: my_rating, and the reply of POST /api/ratings and
+// PUT /api/ratings/{id}. Written from worker/ratings/lib/rating.ts.
+// Named apart from the rate dialogs' Rating
+export type SubmittedRating = {
+  id: string
+  engagement_id: string
+  score: number
+  comment: string
+  submitted_at: string
+  published_at: string | null // null until rating_due_at
+}
+
+// From GET /api/ratings?user_id=. Written from worker/ratings/list.ts.
+// Public ratings only, newest first
+export type ReceivedRatings = {
+  average_score: number | null // null：還沒有評價
+  rating_count: number
+  items: {
+    id: string
+    score: number
+    comment: string
+    rater_name: string | null // 公司名稱或測試人員暱稱；null：沒填暱稱
+    rater_avatar_shape: AvatarShape
+    rater_role: 'owner' | 'tester'
+    project_name: string
+    published_at: string
+  }[]
+}
+
+// What GET /api/engagements/{id}/nda gives to fill in the text, which is in
+// src/pages/TesterNdaPage/. Written from worker/engagements/get-nda.ts.
+// The tester gets their own real name. The owner gets the nickname before
+// FUNDED (null when there is none), the real name after
+export type Nda = {
+  company_name: string
+  tester_name: string | null
+  signed_at: string | null
 }
 
 // Sent to POST /api/projects. Written from worker/projects/create.ts, not API.md:
@@ -328,4 +362,89 @@ export type CreateProjectBody = {
   how_to_test: string
   success_criteria: string
   special_requirements: string
+}
+
+// A file uploaded with POST /api/engagements/{id}/attachments. The file
+// itself is at /api/attachments/{id}
+export type Attachment = {
+  id: string
+  file_name: string
+  mime_type:
+    | 'image/png'
+    | 'image/jpeg'
+    | 'image/webp'
+    | 'video/mp4'
+    | 'video/webm'
+    | 'video/quicktime'
+  size: number
+}
+
+export type IssueType =
+  'bug' | 'localization' | 'suggestion' | 'ux' | 'performance' | 'other'
+export type IssueSeverity = 'critical' | 'major' | 'normal' | 'minor'
+export type IssueFrequency = 'always' | 'sometimes' | 'hard_to_reproduce'
+export type LanguageIssueType = 'typo' | 'truncated' | 'unnatural'
+
+// API.md `TestReport`, from GET and PUT /api/engagements/{id}/report.
+// The tester gets the draft; the owner the latest submission
+export type TestReport = {
+  status: 'draft' | 'submitted'
+  environment: string | null
+  results: {
+    id: string
+    title: string | null
+    steps: string | null
+    actual_result: string | null
+    result: 'pass' | 'fail' | null
+    issue_nos: number[]
+  }[]
+  issues: {
+    id: string
+    no: number
+    type: IssueType
+    severity: IssueSeverity
+    frequency: IssueFrequency
+    title: string | null
+    environment: string | null
+    steps: string | null
+    screen_location: string | null
+    original_text: string | null
+    language_issue_type: LanguageIssueType | null
+    suggested_text: string | null
+    attachments: Attachment[]
+    created_at: string
+  }[]
+  saved_at: string | null
+  submitted_at: string | null
+  // The number the next new bug takes; null for the owner
+  next_issue_no: number | null
+  // Each time the owner sent it back, the first one first; null for the owner
+  rejections: { no: number; reason: string; created_at: string }[] | null
+}
+
+// Sent to PUT /api/engagements/{id}/report. It replaces the whole draft
+export type SaveReportBody = {
+  environment: string
+  results: {
+    id: string
+    title: string
+    steps: string
+    actual_result: string
+    result: 'pass' | 'fail' | null
+    issue_nos: number[]
+  }[]
+  issues: {
+    no: number
+    type: IssueType
+    severity: IssueSeverity
+    frequency: IssueFrequency
+    title: string
+    environment: string
+    steps: string
+    screen_location: string
+    original_text: string
+    language_issue_type: LanguageIssueType
+    suggested_text: string
+    attachment_ids: string[]
+  }[]
 }

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import {
@@ -6,10 +7,17 @@ import {
   useSelectApplication,
 } from '@/api/applications'
 import { ApiError } from '@/api/client'
-import { useEngagement } from '@/api/engagements'
+import {
+  useEngagement,
+  useExtendDeadline,
+  useProvideEnvironment,
+  useRefund,
+  useSimulatePayment,
+} from '@/api/engagements'
 import { useProject } from '@/api/projects'
+import { useSaveRating } from '@/api/ratings'
 import { useSession } from '@/api/session'
-import type { Application, Project, TesterCard } from '@/api/types'
+import type { Application, Engagement, Project, TesterCard } from '@/api/types'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { InfoIcon } from '@/components/icons/InfoIcon'
 import { toast } from '@/components/ui/toast'
@@ -165,8 +173,9 @@ function toastError(error: Error) {
   })
 }
 
-// 測試進度 of a real engagement. Only PENDING_NDA can happen for now: the
-// other statuses show the mock flow's buttons, which do nothing yet
+// 測試進度 of a real engagement. 付款, 已提供環境, 處理逾期 (延後 or 退款)
+// and 評價 send their requests; 爭議處理 is still the mock flow's, which
+// does nothing yet
 function EngagementProgress({
   project,
   engagementId,
@@ -175,6 +184,38 @@ function EngagementProgress({
   engagementId: string
 }) {
   const { data: engagement, isError } = useEngagement(engagementId)
+  const queryClient = useQueryClient()
+  const pay = useSimulatePayment(engagementId)
+  const provideEnvironment = useProvideEnvironment(engagementId)
+  const extendDeadline = useExtendDeadline(engagementId)
+  const refund = useRefund(engagementId)
+  const saveRating = useSaveRating(engagementId)
+  // One request at a time, as in ApiProject
+  const sending = useRef(false)
+
+  // A reply lost on the way may still have gone through. The mutation fails
+  // only after the refetch, so the failure shows only when the engagement,
+  // as it is now, is still waiting for the request
+  async function send(
+    request: () => Promise<unknown>,
+    stillToDo: (latest: Engagement | undefined) => boolean
+  ) {
+    if (sending.current) return
+    sending.current = true
+    try {
+      await request()
+    } catch (error) {
+      if (
+        stillToDo(
+          queryClient.getQueryData<Engagement>(['engagements', engagementId])
+        )
+      ) {
+        toastError(error as Error)
+      }
+    } finally {
+      sending.current = false
+    }
+  }
 
   if (!engagement) {
     return (
@@ -204,7 +245,84 @@ function EngagementProgress({
             '未設定暱稱',
           email: engagement.disclosed?.tester_contact.email ?? '',
         },
+        ndaSignedAt: engagement.nda_signed_at
+          ? new Date(engagement.nda_signed_at).toLocaleDateString('zh-TW', {
+              timeZone: 'Asia/Taipei',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+            })
+          : undefined,
+        startedAt: engagement.started_at
+          ? new Date(engagement.started_at).toLocaleDateString('zh-TW', {
+              timeZone: 'Asia/Taipei',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+            })
+          : undefined,
+        submitDeadline: engagement.report_due_at ?? undefined,
+        rateDeadline: engagement.rating_due_at ?? undefined,
       }}
+      environmentProvided={!!engagement.environment_provided_at}
+      busy={
+        pay.isPending ||
+        provideEnvironment.isPending ||
+        extendDeadline.isPending ||
+        refund.isPending ||
+        saveRating.isPending
+      }
+      onPay={() =>
+        send(
+          () => pay.mutateAsync(),
+          (latest) => latest?.status === 'PENDING_PAYMENT'
+        )
+      }
+      onProvideEnvironment={() =>
+        send(
+          () => provideEnvironment.mutateAsync(),
+          (latest) =>
+            latest?.status === 'FUNDED' && !latest.environment_provided_at
+        )
+      }
+      onExtendDeadline={(newDueAt) =>
+        send(
+          () => extendDeadline.mutateAsync(newDueAt),
+          (latest) =>
+            latest?.status === 'TESTING' &&
+            !!latest.report_due_at &&
+            new Date(latest.report_due_at).getTime() < Date.now()
+        )
+      }
+      onRefund={() =>
+        send(
+          () => refund.mutateAsync(),
+          (latest) => latest?.status === 'TESTING'
+        )
+      }
+      savedRating={
+        engagement.my_rating && engagement.rating_due_at
+          ? {
+              stars: engagement.my_rating.score,
+              comment: engagement.my_rating.comment,
+              editableUntil: engagement.rating_due_at,
+            }
+          : null
+      }
+      onRate={(rating) =>
+        send(
+          () =>
+            saveRating.mutateAsync({
+              ratingId: engagement.my_rating?.id,
+              score: rating.stars,
+              comment: rating.comment,
+            }),
+          // The API trims the comment
+          (latest) =>
+            latest?.my_rating?.score !== rating.stars ||
+            latest.my_rating.comment !== rating.comment.trim()
+        )
+      }
     />
   )
 }
@@ -303,6 +421,7 @@ function candidateOf({
 // The card fields the applicant list and 測試進度 share
 function testerOf(tester: TesterCard) {
   return {
+    testerId: tester.tester_id,
     avatarShape: tester.avatar_shape,
     rating: tester.average_score,
     reviews: tester.rating_count,

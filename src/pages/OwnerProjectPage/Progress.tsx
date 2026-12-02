@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '@/components/Avatar'
+import { ReviewsDialog } from '@/components/ReviewsDialog'
 import { CheckIcon } from '@/components/icons/CheckIcon'
 import { ClockIcon } from '@/components/icons/ClockIcon'
 import { MailIcon } from '@/components/icons/MailIcon'
@@ -19,19 +20,40 @@ export function Progress({
   project,
   status,
   details,
+  environmentProvided,
+  busy,
+  onPay,
+  onProvideEnvironment,
+  onExtendDeadline,
+  onRefund,
+  savedRating,
+  onRate,
 }: {
   project: Pick<OwnerProject, 'id' | 'name'> & {
     details: Pick<OwnerProject['details'], 'testPeriod'>
   }
   status: ProjectStatus
   details: EngagementDetails
+  // A real engagement only. The mock projects leave these out: their 付款
+  // does nothing, 已提供環境 and 評價 only change what is on screen and
+  // 處理逾期's 送出選擇 only closes the dialog
+  environmentProvided?: boolean
+  busy?: boolean
+  onPay?: () => Promise<void>
+  onProvideEnvironment?: () => Promise<void>
+  onExtendDeadline?: (newDueAt: Date) => Promise<void>
+  onRefund?: () => Promise<void>
+  savedRating?: Rating | null
+  onRate?: (rating: Rating) => Promise<void>
 }) {
   const [envDialogOpen, setEnvDialogOpen] = useState(false)
   const [envProvided, setEnvProvided] = useState(false)
   const [overdueDialogOpen, setOverdueDialogOpen] = useState(false)
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
   const [rateDialogOpen, setRateDialogOpen] = useState(false)
-  const [rating, setRating] = useState<Rating | null>(null)
+  const [reviewsDialogOpen, setReviewsDialogOpen] = useState(false)
+  const [ratingOnScreen, setRatingOnScreen] = useState<Rating | null>(null)
+  const rating = savedRating ?? ratingOnScreen
   const [now] = useState(() => Date.now())
   const { tester } = details
   const deadline = details.submitDeadline
@@ -74,16 +96,16 @@ export function Progress({
         </span>
       </div>
 
-      {status === 'FUNDED' && envProvided && (
+      {status === 'FUNDED' && (environmentProvided ?? envProvided) && (
         <div className="bg-status-progress-bg flex gap-2.5 rounded-md px-5 py-4">
           <CheckIcon className="text-status-progress-text mt-[3px] size-5 flex-none" />
           <p className="flex flex-col">
-            <b>已提供測試環境</b>等{tester.fullName}確認收到後就會開始測試。
+            <b>已提供測試環境</b>待測試人員確認後，就會開始測試。
           </p>
         </div>
       )}
 
-      {status === 'FUNDED' && !envProvided && (
+      {status === 'FUNDED' && !(environmentProvided ?? envProvided) && (
         <div className="bg-status-pending-bg flex gap-2.5 rounded-md px-5 py-4">
           <WarningIcon className="text-status-pending-text mt-[3px] size-5 flex-none" />
           <p className="flex flex-col">
@@ -134,7 +156,11 @@ export function Progress({
                       <StarIcon />
                     </span>
                     <b className="text-ink">{tester.rating}</b>
-                    <button type="button" className="min-h-8 cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={() => setReviewsDialogOpen(true)}
+                      className="min-h-8 cursor-pointer"
+                    >
                       （{tester.reviews} 則評論）
                     </button>
                   </>
@@ -179,18 +205,30 @@ export function Progress({
 
         <div className="tablet:items-end tablet:max-w-90 flex flex-none flex-col gap-2.5">
           {status === 'PENDING_PAYMENT' && (
-            <button type="button" className="btn btn-primary">
+            <button
+              type="button"
+              onClick={onPay}
+              disabled={busy}
+              className="btn btn-primary"
+            >
               付款
             </button>
           )}
-          {status === 'FUNDED' && (
+          {status === 'FUNDED' && !(environmentProvided ?? envProvided) && (
             <button
               type="button"
               onClick={() => setEnvDialogOpen(true)}
+              disabled={busy}
               className="btn btn-primary"
             >
               <MailIcon className="size-4.5" />
-              寄送測試環境
+              提供測試環境
+            </button>
+          )}
+          {/* Gray from .btn:disabled; no icon, as 已申請 on the project detail */}
+          {status === 'FUNDED' && (environmentProvided ?? envProvided) && (
+            <button type="button" disabled className="btn btn-primary">
+              已提供測試環境
             </button>
           )}
           {overdue && (
@@ -219,15 +257,17 @@ export function Progress({
               查看報告
             </Link>
           )}
-          {status === 'COMPLETED' && (
-            <button
-              type="button"
-              onClick={() => setRateDialogOpen(true)}
-              className="btn btn-primary"
-            >
-              {rating ? '編輯評價' : '評價'}
-            </button>
-          )}
+          {status === 'COMPLETED' &&
+            (!details.rateDeadline ||
+              now < new Date(details.rateDeadline).getTime()) && (
+              <button
+                type="button"
+                onClick={() => setRateDialogOpen(true)}
+                className="btn btn-primary"
+              >
+                {rating ? '編輯評價' : '評價'}
+              </button>
+            )}
 
           {status === 'PENDING_NDA' && (
             <p className="text-ink-subtle tablet:text-right">
@@ -264,13 +304,15 @@ export function Progress({
               className="text-ink-subtle tablet:items-end tablet:text-right flex flex-col"
             />
           )}
-          {status === 'COMPLETED' && rating && (
-            <Countdown
-              label="可修改至"
-              deadline={rating.editableUntil}
-              className="text-ink-subtle tablet:items-end tablet:text-right flex flex-col"
-            />
-          )}
+          {status === 'COMPLETED' &&
+            rating &&
+            now < new Date(rating.editableUntil).getTime() && (
+              <Countdown
+                label="可修改至"
+                deadline={rating.editableUntil}
+                className="text-ink-subtle tablet:items-end tablet:text-right flex flex-col"
+              />
+            )}
         </div>
       </div>
 
@@ -282,8 +324,10 @@ export function Progress({
           testerEmail={tester.email}
           projectName={project.name}
           testPeriod={project.details.testPeriod}
-          onProvided={() => {
-            setEnvProvided(true)
+          busy={busy}
+          onProvided={async () => {
+            if (onProvideEnvironment) await onProvideEnvironment()
+            else setEnvProvided(true)
             setEnvDialogOpen(false)
           }}
         />
@@ -295,6 +339,9 @@ export function Progress({
           onOpenChange={setOverdueDialogOpen}
           testerName={tester.fullName}
           deadline={deadline}
+          busy={busy}
+          onExtend={onExtendDeadline}
+          onRefund={onRefund}
         />
       )}
 
@@ -315,7 +362,19 @@ export function Progress({
           testerEmail={tester.email}
           rateDeadline={details.rateDeadline}
           saved={rating}
-          onSave={setRating}
+          busy={busy}
+          onSave={async (saved) => {
+            if (onRate) await onRate(saved)
+            else setRatingOnScreen(saved)
+          }}
+        />
+      )}
+
+      {reviewsDialogOpen && tester.testerId && (
+        <ReviewsDialog
+          userId={tester.testerId}
+          name={tester.fullName}
+          onClose={() => setReviewsDialogOpen(false)}
         />
       )}
     </>

@@ -21,6 +21,7 @@ export function SendEnvDialog({
   testerEmail,
   projectName,
   testPeriod,
+  busy,
   onProvided,
 }: {
   open: boolean
@@ -29,6 +30,7 @@ export function SendEnvDialog({
   testerEmail: string
   projectName: string
   testPeriod: string
+  busy?: boolean
   onProvided: () => void
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -51,7 +53,7 @@ ${owner.name} ${owner.realName}`
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
         <DialogBackdrop className="bg-ink/55 fixed inset-0" />
-        <DialogPopup className="bg-surface shadow-overlay tablet:top-30 tablet:max-h-[calc(100dvh-9rem)] tablet:px-8 tablet:py-7 fixed inset-x-4 top-18 mx-auto flex max-h-[calc(100dvh-6rem)] max-w-160 flex-col gap-5 overflow-y-auto rounded-[12px] px-4 py-5">
+        <DialogPopup className="bg-surface shadow-overlay tablet:top-30 tablet:max-h-[calc(100dvh-9rem)] tablet:px-8 tablet:py-7 fixed inset-x-4 top-18 mx-auto flex max-h-[calc(100dvh-6rem)] max-w-180 flex-col gap-5 overflow-y-auto rounded-[12px] px-4 py-5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="bg-tester-soft text-tester-text flex size-11 flex-none items-center justify-center rounded-full">
@@ -60,7 +62,7 @@ ${owner.name} ${owner.realName}`
               <div className="flex flex-col">
                 <DialogTitle className="text-heading">付款完成</DialogTitle>
                 <DialogDescription className="text-ink-muted">
-                  報酬已由平台代管，驗收通過才會撥款。
+                  報酬已由平台代管，下一步將測試環境寄給測試人員。
                 </DialogDescription>
               </div>
             </div>
@@ -69,35 +71,6 @@ ${owner.name} ${owner.realName}`
               <span className="sr-only">關閉</span>
             </DialogClose>
           </div>
-
-          <section className="bg-role-soft flex flex-col gap-2.5 rounded-md p-4">
-            <h3 className="text-[18px]">
-              下一步：寄信給{testerName}，提供測試環境
-            </h3>
-            <p>對方收到後才能開始測試。信裡建議包含：</p>
-            <ul className="flex flex-col gap-1">
-              <li className="flex gap-2">
-                <span className="bg-role mt-2.5 size-1.5 flex-none rounded-full" />
-                測試版本的下載方式（TestFlight、APK 或測試網址）
-              </li>
-              <li className="flex gap-2">
-                <span className="bg-role mt-2.5 size-1.5 flex-none rounded-full" />
-                測試帳號與密碼
-              </li>
-              <li className="flex gap-2">
-                <span className="bg-role mt-2.5 size-1.5 flex-none rounded-full" />
-                App 或網站版本號
-              </li>
-              <li className="flex gap-2">
-                <span className="bg-role mt-2.5 size-1.5 flex-none rounded-full" />
-                測試相關說明文件及其注意事項
-              </li>
-              <li className="flex gap-2">
-                <span className="bg-role mt-2.5 size-1.5 flex-none rounded-full" />
-                有問題時的聯絡資訊
-              </li>
-            </ul>
-          </section>
 
           <div className="flex flex-col gap-2">
             <div
@@ -114,7 +87,7 @@ ${owner.name} ${owner.realName}`
                 複製範本
               </button>
             </div>
-            <div className="border-line bg-page max-h-60 overflow-auto rounded-md border px-4 py-3.5">
+            <div className="border-line bg-page max-h-80 overflow-auto rounded-md border px-4 py-3.5">
               <p className="text-ink-subtle">收件人：{testerEmail}</p>
               <p className="text-ink-subtle mb-2">主旨：{subject}</p>
               <p className="whitespace-pre-line">{body}</p>
@@ -128,6 +101,7 @@ ${owner.name} ${owner.realName}`
             <button
               type="button"
               onClick={() => setConfirmOpen(true)}
+              disabled={busy}
               className="btn btn-primary tablet:min-w-40 flex-1 px-2 tablet:flex-none"
             >
               已提供環境

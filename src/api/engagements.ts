@@ -1,6 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from './client'
-import type { Engagement, EngagementSummary } from './types'
+import type {
+  Attachment,
+  Engagement,
+  EngagementSummary,
+  Nda,
+  SaveReportBody,
+  TestReport,
+} from './types'
 
 export function useEngagements() {
   return useQuery({
@@ -9,9 +16,198 @@ export function useEngagements() {
   })
 }
 
-export function useEngagement(id: string) {
+export function useEngagement(id: string, enabled = true) {
   return useQuery({
     queryKey: ['engagements', id],
     queryFn: () => request<Engagement>(`/api/engagements/${id}`),
+    enabled,
+  })
+}
+
+export function useNda(id: string) {
+  return useQuery({
+    queryKey: ['engagements', id, 'nda'],
+    queryFn: () => request<Nda>(`/api/engagements/${id}/nda`),
+  })
+}
+
+export function useSignNda(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/sign-nda`, {
+        method: 'POST',
+      }),
+    // Returns the refetch, so the mutation stays pending until the
+    // engagement, the list and the nda have all been read again.
+    // ['engagements'] covers all three
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    // Any failure, not only a 409: a reply lost on the way may still have
+    // signed. Returns the refetch, so the page sees the engagement as it is
+    // now by the time the mutation fails
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Temporary, remove after 藍新: makes the engagement FUNDED at once, standing
+// in for the payment page and 藍新's notice. Refetches as useSignNda does
+export function useSimulatePayment(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/simulate-payment`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useProvideEnvironment(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/provide-environment`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useStartTesting(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/start`, { method: 'POST' }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+export function useReport(id: string, enabled = true) {
+  return useQuery({
+    queryKey: ['engagements', id, 'report'],
+    queryFn: () => request<TestReport>(`/api/engagements/${id}/report`),
+    enabled,
+  })
+}
+
+// The page keeps what is typed; the saved report only goes into the cache,
+// so 已儲存 shows the time from the reply. On a failure the engagement is
+// read again: after a 409 it may no longer be TESTING, and the page leaves
+export function useSaveReport(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (body: SaveReportBody) =>
+      request<TestReport>(`/api/engagements/${id}/report`, {
+        method: 'PUT',
+        body,
+      }),
+    onSuccess: (report) =>
+      queryClient.setQueryData(['engagements', id, 'report'], report),
+    onError: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['engagements', id],
+        exact: true,
+      }),
+  })
+}
+
+export function useUploadAttachment(id: string) {
+  return useMutation({
+    mutationFn: (file: File) =>
+      request<Attachment>(`/api/engagements/${id}/attachments`, {
+        method: 'POST',
+        file,
+      }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useApprove(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/approve`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useReject(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (reason: string) =>
+      request<Engagement>(`/api/engagements/${id}/reject`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useRefund(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/refund`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useExtendDeadline(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (newDueAt: Date) =>
+      request<Engagement>(`/api/engagements/${id}/extend-deadline`, {
+        method: 'POST',
+        body: { new_due_at: newDueAt.toISOString() },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Refetches as useSignNda does
+export function useSubmitReport(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<Engagement>(`/api/engagements/${id}/submit-report`, {
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
   })
 }

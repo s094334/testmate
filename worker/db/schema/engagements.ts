@@ -71,7 +71,8 @@ export const engagements = sqliteTable(
     // Set by the job when report_due_at passes; the report cannot be sent
     // until the owner extends. Cleared by an extension
     reportOverdueAt: timestamp('report_overdue_at'),
-    // An engagement can be extended once only, never reset
+    // Set by the first extension and never reset. Only a record: the owner
+    // may extend again
     deadlineExtended: integer('deadline_extended', { mode: 'boolean' })
       .notNull()
       .default(false),

@@ -1,5 +1,10 @@
 import { Link } from 'react-router'
-import { joinedProjectDetails, joinedProjects, tester } from '@/data/tester'
+import {
+  isMockJoinedProject,
+  joinedProjectDetails,
+  joinedProjects,
+  tester,
+} from '@/data/tester'
 import { Countdown } from './Countdown'
 import { type Rating } from './RateDialog'
 
@@ -7,6 +12,9 @@ export function StatusBanner({
   project,
   detail,
   overdue,
+  ndaExpired,
+  rateExpired,
+  waitingForEnvironment,
   rating,
   onOpenEnvDialog,
   onOpenDisputeDialog,
@@ -15,6 +23,9 @@ export function StatusBanner({
   project: (typeof joinedProjects)[number]
   detail: (typeof joinedProjectDetails)[string]
   overdue: boolean
+  ndaExpired: boolean
+  rateExpired: boolean
+  waitingForEnvironment: boolean
   rating: Rating | null
   onOpenEnvDialog: () => void
   onOpenDisputeDialog: () => void
@@ -24,7 +35,9 @@ export function StatusBanner({
     <div
       className={`tablet:px-6 tablet:py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md px-4 py-3 ${
         {
-          PENDING_NDA: 'bg-role-soft text-role-text',
+          PENDING_NDA: ndaExpired
+            ? 'bg-status-dispute-bg text-status-dispute-text'
+            : 'bg-role-soft text-role-text',
           PENDING_PAYMENT: 'bg-role-soft text-role-text',
           FUNDED: 'bg-role-soft text-role-text',
           TESTING: overdue
@@ -38,8 +51,13 @@ export function StatusBanner({
         }[project.status]
       }`}
     >
-      {project.status === 'PENDING_NDA' && tester.payout && (
+      {project.status === 'PENDING_NDA' && tester.payout && !ndaExpired && (
         <p className="tablet:text-[18px] font-bold">請在期限內簽署保密協議</p>
+      )}
+      {ndaExpired && (
+        <p className="tablet:text-[18px] font-bold">
+          簽署期限已過，系統將自動取消專案
+        </p>
       )}
       {project.status === 'PENDING_NDA' && !tester.payout && (
         <div className="flex flex-col gap-1">
@@ -72,7 +90,7 @@ export function StatusBanner({
       )}
       {project.status === 'FUNDED' && (
         <p className="tablet:text-[18px] font-bold">
-          報酬已由平台代管，收到測試環境後就能開始測試
+          報酬已由平台代管，收到測試環境後，就可以開始測試了
         </p>
       )}
       {project.status === 'TESTING' && !overdue && (
@@ -82,11 +100,9 @@ export function StatusBanner({
       )}
       {overdue && (
         <div className="flex flex-col gap-1">
-          <p className="tablet:text-[18px] font-bold">
-            已超過提交期限，現在無法繳交，待負責人決定是否延期。
-          </p>
+          <p className="tablet:text-[18px] font-bold">提交測試報告期限已逾期</p>
           <p className="text-ink">
-            如果之前有儲存測試報告內容，會暫時保留，待確認延期後，可以繼續填寫。
+            先前已儲存的測試報告內容會暫時保留，待負責人決定是否延期。
           </p>
         </div>
       )}
@@ -99,14 +115,14 @@ export function StatusBanner({
         </p>
       )}
       {project.status === 'COMPLETED' && (
-        <p className="tablet:text-[18px] font-bold">驗收通過，報酬已撥款給你</p>
+        <p className="tablet:text-[18px] font-bold">驗收通過，報酬將撥款給你</p>
       )}
       {project.status === 'CANCELLED' && (
         <p className="tablet:text-[18px] font-bold">這筆媒合已取消</p>
       )}
       {project.status === 'REFUNDED' && (
         <p className="tablet:text-[18px] font-bold">
-          未完成，代管款已退回負責人
+          未完成，代管款將退回負責人
         </p>
       )}
 
@@ -139,7 +155,7 @@ export function StatusBanner({
           className="tablet:flex ml-auto hidden flex-col items-end text-right"
         />
       )}
-      {project.status === 'COMPLETED' && rating && (
+      {project.status === 'COMPLETED' && rating && !rateExpired && (
         <Countdown
           label="可修改至"
           deadline={rating.editableUntil}
@@ -147,9 +163,13 @@ export function StatusBanner({
         />
       )}
 
-      {project.status === 'PENDING_NDA' && tester.payout && (
+      {project.status === 'PENDING_NDA' && tester.payout && !ndaExpired && (
         <Link
-          to={`/tester/projects/${project.id}/nda`}
+          to={
+            isMockJoinedProject(project.id)
+              ? `/tester/projects/${project.id}/nda`
+              : `/tester/engagements/${project.id}/nda`
+          }
           className="btn btn-primary tablet:inline-flex hidden min-w-40"
         >
           簽署保密協議
@@ -163,7 +183,7 @@ export function StatusBanner({
           前往設定
         </Link>
       )}
-      {project.status === 'FUNDED' && (
+      {project.status === 'FUNDED' && !waitingForEnvironment && (
         <button
           type="button"
           onClick={onOpenEnvDialog}
@@ -174,7 +194,11 @@ export function StatusBanner({
       )}
       {project.status === 'TESTING' && !overdue && (
         <Link
-          to={`/tester/projects/${project.id}/report`}
+          to={
+            isMockJoinedProject(project.id)
+              ? `/tester/projects/${project.id}/report`
+              : `/tester/engagements/${project.id}/report`
+          }
           className="btn btn-primary tablet:inline-flex hidden min-w-40"
         >
           提交報告
@@ -189,7 +213,7 @@ export function StatusBanner({
           爭議處理
         </button>
       )}
-      {project.status === 'COMPLETED' && (
+      {project.status === 'COMPLETED' && !rateExpired && (
         <button
           type="button"
           onClick={onOpenRateDialog}

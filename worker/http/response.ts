@@ -6,6 +6,8 @@ import type { ZodError } from 'zod'
 // Only the codes used so far; add the rest from API.md「錯誤代碼」 as they are needed
 export type ErrorCode =
   | 'VALIDATION_FAILED'
+  | 'UNSUPPORTED_FILE_TYPE'
+  | 'FILE_TOO_LARGE'
   | 'PROFILE_REQUIRED'
   | 'COMPANY_REQUIRED'
   | 'UNAUTHENTICATED'
@@ -16,6 +18,11 @@ export type ErrorCode =
   | 'EMAIL_TAKEN'
   | 'ALREADY_APPLIED'
   | 'RECRUITMENT_ENDED'
+  | 'ENVIRONMENT_NOT_PROVIDED'
+  | 'TOO_MANY_ATTACHMENTS'
+  | 'REPORT_INCOMPLETE'
+  | 'REPORT_OVERDUE'
+  | 'ALREADY_RATED'
   | 'TOO_MANY_ATTEMPTS'
   | 'INTERNAL_ERROR'
 

@@ -1,14 +1,22 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
-import { useEngagement } from '@/api/engagements'
+import { useEngagement, useStartTesting } from '@/api/engagements'
 import { useProject } from '@/api/projects'
+import { useSaveRating } from '@/api/ratings'
 import type { Engagement, Project } from '@/api/types'
+import { ReviewsDialog } from '@/components/ReviewsDialog'
 import { StatusTag } from '@/components/StatusTag'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
-import { joinedProjectDetails, joinedProjects } from '@/data/tester'
+import { toast } from '@/components/ui/toast'
+import {
+  isMockJoinedProject,
+  joinedProjectDetails,
+  joinedProjects,
+} from '@/data/tester'
 import { DisputeDialog } from './DisputeDialog'
 import { MobileActionBar } from './MobileActionBar'
 import { ProjectContent } from './ProjectContent'
@@ -35,6 +43,11 @@ export function TesterEngagementPage() {
   const engagement = engagementQuery.data
   const projectQuery = useProject(engagement?.project.id ?? '', !!engagement)
   const error = engagementQuery.error ?? projectQuery.error
+  const queryClient = useQueryClient()
+  const start = useStartTesting(id)
+  const saveRating = useSaveRating(id)
+  // isPending only shows on the next render, and a second press can come first
+  const sending = useRef(false)
 
   if (!engagement || !projectQuery.data) {
     return (
@@ -61,7 +74,81 @@ export function TesterEngagementPage() {
     )
   }
 
-  return <ProjectPage {...mockShapeOf(engagement, projectQuery.data)} />
+  return (
+    <ProjectPage
+      {...mockShapeOf(engagement, projectQuery.data)}
+      waitingForEnvironment={!engagement.environment_provided_at}
+      starting={start.isPending}
+      onStart={async () => {
+        if (sending.current) return
+        sending.current = true
+        try {
+          await start.mutateAsync()
+        } catch (error) {
+          // A reply lost on the way may still have started it: the mutation
+          // fails only after the refetch, which then shows TESTING
+          if (
+            queryClient.getQueryData<Engagement>(['engagements', id])
+              ?.status !== 'FUNDED'
+          ) {
+            return
+          }
+          toast.add({
+            title:
+              error instanceof ApiError
+                ? error.message
+                : '無法連線，請稍後再試',
+            timeout: 4000,
+          })
+        } finally {
+          sending.current = false
+        }
+      }}
+      savedRating={
+        engagement.my_rating && engagement.rating_due_at
+          ? {
+              stars: engagement.my_rating.score,
+              comment: engagement.my_rating.comment,
+              editableUntil: engagement.rating_due_at,
+            }
+          : null
+      }
+      savingRating={saveRating.isPending}
+      onRate={async (rating) => {
+        if (sending.current) return
+        sending.current = true
+        try {
+          await saveRating.mutateAsync({
+            ratingId: engagement.my_rating?.id,
+            score: rating.stars,
+            comment: rating.comment,
+          })
+        } catch (error) {
+          // As with 開始測試: the refetch may show it saved after all. The
+          // API trims the comment
+          const saved = queryClient.getQueryData<Engagement>([
+            'engagements',
+            id,
+          ])?.my_rating
+          if (
+            saved?.score === rating.stars &&
+            saved.comment === rating.comment.trim()
+          ) {
+            return
+          }
+          toast.add({
+            title:
+              error instanceof ApiError
+                ? error.message
+                : '無法連線，請稍後再試',
+            timeout: 4000,
+          })
+        } finally {
+          sending.current = false
+        }
+      }}
+    />
+  )
 }
 
 // The engagement in the shape the mock projects have, so both use one page
@@ -95,6 +182,7 @@ function mockShapeOf(engagement: Engagement, project: Project) {
     detail: {
       rating: project.company.average_score,
       reviews: project.company.rating_count,
+      ownerId: project.owner_id,
       intro: project.summary,
       requirements: project.special_requirements?.trim()
         ? [project.special_requirements]
@@ -120,20 +208,46 @@ function mockShapeOf(engagement: Engagement, project: Project) {
 function ProjectPage({
   project,
   detail,
+  waitingForEnvironment = false,
+  starting = false,
+  onStart,
+  savedRating,
+  savingRating = false,
+  onRate,
 }: {
   project: (typeof joinedProjects)[number]
   detail: (typeof joinedProjectDetails)[string]
+  // A real engagement only. The mock projects have no environment_provided_at,
+  // so they show 開始測試 as soon as they are FUNDED, and it only closes the
+  // dialog; their 評價 only changes what is on screen
+  waitingForEnvironment?: boolean
+  starting?: boolean
+  onStart?: () => Promise<void>
+  savedRating?: Rating | null
+  savingRating?: boolean
+  onRate?: (rating: Rating) => Promise<void>
 }) {
   const [envDialogOpen, setEnvDialogOpen] = useState(false)
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
   const [rateDialogOpen, setRateDialogOpen] = useState(false)
-  const [rating, setRating] = useState<Rating | null>(null)
+  const [reviewsDialogOpen, setReviewsDialogOpen] = useState(false)
+  const [ratingOnScreen, setRatingOnScreen] = useState<Rating | null>(null)
+  const rating = savedRating ?? ratingOnScreen
   const [now] = useState(() => Date.now())
 
   const overdue =
     project.status === 'TESTING' &&
     !!detail.submitDeadline &&
     new Date(detail.submitDeadline).getTime() < now
+  // A real engagement only: past nda_due_at it stays PENDING_NDA until the
+  // deadline job that cancels it exists, and signing answers 409
+  const ndaExpired =
+    project.status === 'PENDING_NDA' &&
+    !isMockJoinedProject(project.id) &&
+    !!detail.ndaDeadline &&
+    new Date(detail.ndaDeadline).getTime() <= now
+  const rateExpired =
+    !!detail.rateDeadline && new Date(detail.rateDeadline).getTime() <= now
 
   return (
     <div className="max-w-page tablet:px-6 desktop:pt-12 desktop:pb-16 mx-auto flex w-full flex-col gap-6 px-4 pt-6 pb-12">
@@ -165,7 +279,13 @@ function ProjectPage({
                 <StarIcon />
               </span>
               <b className="text-ink">{detail.rating}</b>
-              公司評價（{detail.reviews} 則）
+              <button
+                type="button"
+                onClick={() => setReviewsDialogOpen(true)}
+                className="min-h-8 cursor-pointer"
+              >
+                公司評價（{detail.reviews} 則）
+              </button>
             </>
           )}
         </p>
@@ -175,6 +295,9 @@ function ProjectPage({
         project={project}
         detail={detail}
         overdue={overdue}
+        ndaExpired={ndaExpired}
+        rateExpired={rateExpired}
+        waitingForEnvironment={waitingForEnvironment}
         rating={rating}
         onOpenEnvDialog={() => setEnvDialogOpen(true)}
         onOpenDisputeDialog={() => setDisputeDialogOpen(true)}
@@ -187,6 +310,9 @@ function ProjectPage({
         project={project}
         detail={detail}
         overdue={overdue}
+        ndaExpired={ndaExpired}
+        rateExpired={rateExpired}
+        waitingForEnvironment={waitingForEnvironment}
         rating={rating}
         onOpenEnvDialog={() => setEnvDialogOpen(true)}
         onOpenDisputeDialog={() => setDisputeDialogOpen(true)}
@@ -198,6 +324,11 @@ function ProjectPage({
           open={envDialogOpen}
           onOpenChange={setEnvDialogOpen}
           ownerEmail={detail.ownerEmail}
+          busy={starting}
+          onStart={async () => {
+            await onStart?.()
+            setEnvDialogOpen(false)
+          }}
         />
       )}
       {detail.ownerName && detail.ownerEmail && detail.disputeDeadline && (
@@ -221,9 +352,20 @@ function ProjectPage({
             ownerEmail={detail.ownerEmail}
             rateDeadline={detail.rateDeadline}
             saved={rating}
-            onSave={setRating}
+            busy={savingRating}
+            onSave={async (saved) => {
+              if (onRate) await onRate(saved)
+              else setRatingOnScreen(saved)
+            }}
           />
         )}
+      {reviewsDialogOpen && detail.ownerId && (
+        <ReviewsDialog
+          userId={detail.ownerId}
+          name={project.owner}
+          onClose={() => setReviewsDialogOpen(false)}
+        />
+      )}
     </div>
   )
 }

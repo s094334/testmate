@@ -10,7 +10,7 @@ export function BugReports({ bugs }: { bugs: ReportBug[] }) {
 
       {bugs.length === 0 && (
         <p className="bg-surface border-line text-ink-muted rounded-md border p-4">
-          這份報告沒有回報 bug。
+          這份報告未回報任何 bug。
         </p>
       )}
 
@@ -96,20 +96,33 @@ export function BugReports({ bugs }: { bugs: ReportBug[] }) {
                 <span className="text-ink-subtle">
                   {bug.type === '語言' ? '位置截圖' : '截圖或錄影'}
                 </span>
-                {bug.files.map((name) => (
+                {bug.files.map((file) => (
                   <div
-                    key={name}
+                    key={file.id ?? file.name}
                     className="bg-page border-line flex items-center justify-between gap-3 rounded-md border py-2 pr-2 pl-3.5"
                   >
-                    <span className="min-w-0 wrap-anywhere">{name}</span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary min-h-10 flex-none px-3.5"
-                    >
-                      <DownloadIcon />
-                      下載
-                      <span className="sr-only">{name}</span>
-                    </button>
+                    <span className="min-w-0 wrap-anywhere">{file.name}</span>
+                    {/* A real engagement's file, from API.md 45; the mock files have no id */}
+                    {file.id ? (
+                      <a
+                        href={`/api/attachments/${file.id}`}
+                        download
+                        className="btn btn-secondary min-h-10 flex-none px-3.5"
+                      >
+                        <DownloadIcon />
+                        下載
+                        <span className="sr-only">{file.name}</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-secondary min-h-10 flex-none px-3.5"
+                      >
+                        <DownloadIcon />
+                        下載
+                        <span className="sr-only">{file.name}</span>
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

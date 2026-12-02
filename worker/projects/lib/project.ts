@@ -18,6 +18,7 @@ import {
   testerProfiles,
 } from '../../db/schema'
 import { testerNameOf } from '../../engagements/lib/disclosure'
+import { findScores } from '../../ratings/lib/rating'
 import { taiwanToday } from './today'
 
 const tag = z.object({
@@ -82,6 +83,7 @@ export const projectSchema = z.object({
       ]),
       // null: no nickname yet, before payment
       tester_name: z.string().nullable(),
+      report_due_at: z.iso.datetime().nullable(),
     })
     .nullable(),
   confidential: z
@@ -144,6 +146,7 @@ export const activeEngagementColumns = {
   status: engagements.status,
   realName: testerProfiles.realName,
   nickname: testerProfiles.nickname,
+  reportDueAt: engagements.reportDueAt,
 }
 
 // projectSchema's engagement out of activeEngagementColumns. Every column is
@@ -154,6 +157,7 @@ export function engagementSummaryOf(
     status: (typeof engagements.$inferSelect)['status'] | null
     realName: string | null
     nickname: string | null
+    reportDueAt: Date | null
   } | null
 ) {
   if (!engagement?.id || !engagement.status) return null
@@ -166,6 +170,7 @@ export function engagementSummaryOf(
       realName: engagement.realName ?? '',
       nickname: engagement.nickname ?? '',
     }),
+    report_due_at: engagement.reportDueAt,
   }
 }
 
@@ -215,13 +220,14 @@ export async function findProject(
     .where(and(eq(projectTags.projectId, id), eq(tags.category, 'interest')))
     .orderBy(tags.sortOrder)
 
+  const scoreOf = await findScores(db, [project.ownerId])
+
   return {
     id: project.id,
     owner_id: project.ownerId,
     name: project.name,
     summary: project.summary,
-    // Ratings do not exist yet
-    company: { name: row.companyName, average_score: null, rating_count: 0 },
+    company: { name: row.companyName, ...scoreOf(project.ownerId) },
     industry: row.industry,
     devices,
     languages: project.languages,

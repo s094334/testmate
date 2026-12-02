@@ -1,7 +1,12 @@
 import { Link } from 'react-router'
 import { BottomBar } from '@/components/BottomBar'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
-import { joinedProjectDetails, joinedProjects, tester } from '@/data/tester'
+import {
+  isMockJoinedProject,
+  joinedProjectDetails,
+  joinedProjects,
+  tester,
+} from '@/data/tester'
 import { Countdown } from './Countdown'
 import { type Rating } from './RateDialog'
 
@@ -9,6 +14,9 @@ export function MobileActionBar({
   project,
   detail,
   overdue,
+  ndaExpired,
+  rateExpired,
+  waitingForEnvironment,
   rating,
   onOpenEnvDialog,
   onOpenDisputeDialog,
@@ -17,6 +25,9 @@ export function MobileActionBar({
   project: (typeof joinedProjects)[number]
   detail: (typeof joinedProjectDetails)[string]
   overdue: boolean
+  ndaExpired: boolean
+  rateExpired: boolean
+  waitingForEnvironment: boolean
   rating: Rating | null
   onOpenEnvDialog: () => void
   onOpenDisputeDialog: () => void
@@ -53,7 +64,7 @@ export function MobileActionBar({
           className="text-ink-subtle flex basis-full flex-wrap items-baseline justify-between gap-x-2"
         />
       )}
-      {project.status === 'COMPLETED' && rating && (
+      {project.status === 'COMPLETED' && rating && !rateExpired && (
         <Countdown
           label="可修改至"
           deadline={rating.editableUntil}
@@ -64,9 +75,13 @@ export function MobileActionBar({
         <ChevronDownIcon className="size-4.5 rotate-90" />
         上一頁
       </Link>
-      {project.status === 'PENDING_NDA' && tester.payout && (
+      {project.status === 'PENDING_NDA' && tester.payout && !ndaExpired && (
         <Link
-          to={`/tester/projects/${project.id}/nda`}
+          to={
+            isMockJoinedProject(project.id)
+              ? `/tester/projects/${project.id}/nda`
+              : `/tester/engagements/${project.id}/nda`
+          }
           className="btn btn-primary flex-1 px-4"
         >
           簽署保密協議
@@ -77,7 +92,7 @@ export function MobileActionBar({
           前往設定
         </Link>
       )}
-      {project.status === 'FUNDED' && (
+      {project.status === 'FUNDED' && !waitingForEnvironment && (
         <button
           type="button"
           onClick={onOpenEnvDialog}
@@ -88,7 +103,11 @@ export function MobileActionBar({
       )}
       {project.status === 'TESTING' && !overdue && (
         <Link
-          to={`/tester/projects/${project.id}/report`}
+          to={
+            isMockJoinedProject(project.id)
+              ? `/tester/projects/${project.id}/report`
+              : `/tester/engagements/${project.id}/report`
+          }
           className="btn btn-primary flex-1 px-4"
         >
           提交報告
@@ -103,7 +122,7 @@ export function MobileActionBar({
           爭議處理
         </button>
       )}
-      {project.status === 'COMPLETED' && (
+      {project.status === 'COMPLETED' && !rateExpired && (
         <button
           type="button"
           onClick={onOpenRateDialog}
