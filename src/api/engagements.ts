@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from './client'
 import type {
   Attachment,
+  CreatedPayment,
   Engagement,
   EngagementSummary,
   Nda,
@@ -16,11 +17,16 @@ export function useEngagements() {
   })
 }
 
-export function useEngagement(id: string, enabled = true) {
+export function useEngagement(
+  id: string,
+  enabled = true,
+  refetchInterval: number | false = false
+) {
   return useQuery({
     queryKey: ['engagements', id],
     queryFn: () => request<Engagement>(`/api/engagements/${id}`),
     enabled,
+    refetchInterval,
   })
 }
 
@@ -51,8 +57,25 @@ export function useSignNda(id: string) {
   })
 }
 
-// Temporary, remove after 藍新: makes the engagement FUNDED at once, standing
-// in for the payment page and 藍新's notice. Refetches as useSignNda does
+// Gives the form the page posts to 藍新. The engagement changes only when
+// 藍新's notice comes in, so a success reads nothing again. A failure
+// refetches as useSignNda does: after a 409 the engagement may no longer be
+// PENDING_PAYMENT
+export function useCreatePayment(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      request<CreatedPayment>(`/api/engagements/${id}/payments`, {
+        method: 'POST',
+      }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+// Temporary, remove once 藍新's notice funds the engagement. 付款 no longer
+// calls it: it makes the engagement FUNDED at once, standing in for the
+// payment page and 藍新's notice. Refetches as useSignNda does
 export function useSimulatePayment(id: string) {
   const queryClient = useQueryClient()
 

@@ -291,6 +291,22 @@ export type Engagement = {
   } | null
 }
 
+// From POST /api/engagements/{id}/payments. Written from
+// worker/engagements/create-payment.ts. The page posts fields to action_url
+// as a form, which takes the owner to 藍新
+export type CreatedPayment = {
+  payment_order_id: string
+  merchant_order_no: string
+  amount: number
+  action_url: string
+  fields: {
+    MerchantID: string
+    TradeInfo: string
+    TradeSha: string
+    Version: string
+  }
+}
+
 // API.md `Rating`: my_rating, and the reply of POST /api/ratings and
 // PUT /api/ratings/{id}. Written from worker/ratings/lib/rating.ts.
 // Named apart from the rate dialogs' Rating
