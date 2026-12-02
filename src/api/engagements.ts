@@ -3,6 +3,8 @@ import { request } from './client'
 import type {
   Attachment,
   CreatedPayment,
+  Dispute,
+  DisputeChoice,
   Engagement,
   EngagementSummary,
   Nda,
@@ -182,6 +184,30 @@ export function useReject(id: string) {
       request<Engagement>(`/api/engagements/${id}/reject`, {
         method: 'POST',
         body: { reason },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ['engagements'] }),
+  })
+}
+
+export function useDispute(id: string, enabled = true) {
+  return useQuery({
+    queryKey: ['engagements', id, 'dispute'],
+    queryFn: () => request<Dispute>(`/api/engagements/${id}/dispute`),
+    enabled,
+  })
+}
+
+// Refetches as useSignNda does, the dispute included
+export function useChooseDispute(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (choice: DisputeChoice) =>
+      request<Dispute>(`/api/engagements/${id}/dispute/choices`, {
+        method: 'POST',
+        body: { choice },
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['engagements'] }),

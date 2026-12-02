@@ -9,7 +9,6 @@ export function Decision({
   projectId,
   testerName,
   thirdRejection,
-  canReject = true,
   busy,
   onPass,
   onReject,
@@ -17,9 +16,6 @@ export function Decision({
   projectId: string
   testerName: string
   thirdRejection: boolean
-  // false leaves 退回修改 out: a real engagement after two rejections, as
-  // the 3rd (a dispute) is not built yet
-  canReject?: boolean
   // A real engagement only; each says whether its request went through.
   // The mock projects leave these out, and only what is on screen changes
   busy?: boolean
@@ -74,28 +70,26 @@ export function Decision({
           <span className="text-heading">驗收這份報告</span>
         </legend>
         <div className="tablet:grid-cols-2 grid gap-3">
-          {canReject && (
-            <label
-              className={`has-focus-visible:outline-ink flex min-h-16 cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${decision === 'reject' ? 'border-status-dispute-text bg-status-dispute-bg border-2' : 'border-line-input bg-surface border'}`}
+          <label
+            className={`has-focus-visible:outline-ink flex min-h-16 cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${decision === 'reject' ? 'border-status-dispute-text bg-status-dispute-bg border-2' : 'border-line-input bg-surface border'}`}
+          >
+            <input
+              type="radio"
+              name="decision"
+              checked={decision === 'reject'}
+              onChange={() => setDecision('reject')}
+              className="sr-only"
+            />
+            <span
+              className={`text-status-dispute-text inline-flex size-10 flex-none items-center justify-center rounded-full ${decision === 'reject' ? 'bg-surface' : 'bg-status-dispute-bg'}`}
             >
-              <input
-                type="radio"
-                name="decision"
-                checked={decision === 'reject'}
-                onChange={() => setDecision('reject')}
-                className="sr-only"
-              />
-              <span
-                className={`text-status-dispute-text inline-flex size-10 flex-none items-center justify-center rounded-full ${decision === 'reject' ? 'bg-surface' : 'bg-status-dispute-bg'}`}
-              >
-                <ReturnIcon />
-              </span>
-              <span className="flex flex-col">
-                <b className="text-[18px]">退回修改</b>
-                <span className="text-ink-muted">詳細說明哪些地方需要修正</span>
-              </span>
-            </label>
-          )}
+              <ReturnIcon />
+            </span>
+            <span className="flex flex-col">
+              <b className="text-[18px]">退回修改</b>
+              <span className="text-ink-muted">詳細說明哪些地方需要修正</span>
+            </span>
+          </label>
           <label
             className={`has-focus-visible:outline-ink flex min-h-16 cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${decision === 'pass' ? 'border-role bg-role-soft border-2' : 'border-line-input bg-surface border'}`}
           >
