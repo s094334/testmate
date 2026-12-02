@@ -166,9 +166,9 @@ function ApiReport({ id }: { id: string }) {
       <Decision
         projectId={id}
         testerName={testerName}
-        // The 3rd rejection, which starts a dispute, is not open yet (API.md 37)
-        thirdRejection={false}
-        canReject={engagement.rejection_count < 2}
+        // It stays at 2 after a dispute's continue, so the next one is a
+        // dispute again
+        thirdRejection={engagement.rejection_count >= 2}
         busy={approve.isPending || reject.isPending}
         onPass={() => send(() => approve.mutateAsync())}
         onReject={(reason) => send(() => reject.mutateAsync(reason))}

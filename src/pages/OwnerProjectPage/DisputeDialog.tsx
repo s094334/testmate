@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Dispute, DisputeChoice } from '@/api/types'
 import { CloseIcon } from '@/components/icons/CloseIcon'
 import { MailIcon } from '@/components/icons/MailIcon'
 import {
@@ -9,6 +10,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { disputeChoiceLabels } from '@/data/tester'
 
 export function DisputeDialog({
   open,
@@ -16,18 +18,27 @@ export function DisputeDialog({
   testerName,
   testerEmail,
   deadline,
+  dispute,
+  busy,
+  onChoose,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   testerName: string
   testerEmail: string
   deadline: string
+  // A real engagement only. The mock projects leave these out, and 送出選擇
+  // only closes the dialog
+  dispute?: Dispute
+  busy?: boolean
+  onChoose?: (choice: DisputeChoice) => Promise<void>
 }) {
-  const [choice, setChoice] = useState<'continue' | 'accept' | 'end' | null>(
-    null
-  )
+  const [choice, setChoice] = useState<DisputeChoice | null>(null)
   const [now] = useState(() => Date.now())
   const end = new Date(deadline)
+  // Sent already, and it cannot be changed
+  const chosen = dispute?.my_choice ?? null
+  const selected = chosen ?? choice
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -60,21 +71,23 @@ export function DisputeDialog({
             </span>
           </div>
 
-          <fieldset>
+          <fieldset disabled={!!chosen}>
             <legend className="mb-2 font-bold">
               選擇處理方式
-              <span className="text-status-dispute-text text-required ml-1.5">
-                必填
-              </span>
+              {!chosen && (
+                <span className="text-status-dispute-text text-required ml-1.5">
+                  必填
+                </span>
+              )}
             </legend>
             <div data-role="owner" className="flex flex-col gap-2.5">
               <label
-                className={`flex cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3.5 ${choice === 'continue' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
+                className={`flex items-start gap-3 rounded-[12px] border px-4 py-3.5 ${chosen ? '' : 'cursor-pointer'} ${selected === 'continue' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
               >
                 <input
                   type="radio"
                   name="dispute"
-                  checked={choice === 'continue'}
+                  checked={selected === 'continue'}
                   onChange={() => setChoice('continue')}
                   className="accent-role mt-1 size-5 flex-none cursor-pointer"
                 />
@@ -86,13 +99,13 @@ export function DisputeDialog({
                 </span>
               </label>
               <label
-                className={`flex cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3.5 ${choice === 'accept' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
+                className={`flex items-start gap-3 rounded-[12px] border px-4 py-3.5 ${chosen ? '' : 'cursor-pointer'} ${selected === 'complete' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
               >
                 <input
                   type="radio"
                   name="dispute"
-                  checked={choice === 'accept'}
-                  onChange={() => setChoice('accept')}
+                  checked={selected === 'complete'}
+                  onChange={() => setChoice('complete')}
                   className="accent-role mt-1 size-5 flex-none cursor-pointer"
                 />
                 <span className="flex flex-col">
@@ -103,13 +116,13 @@ export function DisputeDialog({
                 </span>
               </label>
               <label
-                className={`flex cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3.5 ${choice === 'end' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
+                className={`flex items-start gap-3 rounded-[12px] border px-4 py-3.5 ${chosen ? '' : 'cursor-pointer'} ${selected === 'terminate' ? 'border-role bg-role-soft ring-role ring-1 ring-inset' : 'border-line-input'}`}
               >
                 <input
                   type="radio"
                   name="dispute"
-                  checked={choice === 'end'}
-                  onChange={() => setChoice('end')}
+                  checked={selected === 'terminate'}
+                  onChange={() => setChoice('terminate')}
                   className="accent-role mt-1 size-5 flex-none cursor-pointer"
                 />
                 <span className="flex flex-col">
@@ -121,6 +134,14 @@ export function DisputeDialog({
               </label>
             </div>
           </fieldset>
+
+          {chosen && (
+            <p className="bg-page border-line rounded-md border px-4 py-3">
+              {dispute?.counterpart_choice
+                ? `${testerName}選了「${disputeChoiceLabels[dispute.counterpart_choice]}」，和你的選擇不同。`
+                : `你已選擇「${disputeChoiceLabels[chosen]}」，等${testerName}選擇。送出後不能更改。`}
+            </p>
+          )}
 
           <p className="bg-status-dispute-bg rounded-md px-4 py-3">
             <b className="text-status-dispute-text">
@@ -137,12 +158,24 @@ export function DisputeDialog({
             data-role="owner"
             className="tablet:flex-row tablet:justify-end flex flex-col-reverse gap-3"
           >
-            <DialogClose
-              disabled={!choice}
-              className="btn btn-primary min-w-40"
-            >
-              送出選擇
-            </DialogClose>
+            {chosen ? (
+              <DialogClose className="btn btn-secondary min-w-40">
+                關閉
+              </DialogClose>
+            ) : (
+              <button
+                type="button"
+                disabled={!choice || busy}
+                onClick={async () => {
+                  if (!choice) return
+                  await onChoose?.(choice)
+                  onOpenChange(false)
+                }}
+                className="btn btn-primary min-w-40"
+              >
+                送出選擇
+              </button>
+            )}
           </div>
         </DialogPopup>
       </DialogPortal>

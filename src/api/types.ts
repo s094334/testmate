@@ -291,6 +291,21 @@ export type Engagement = {
   } | null
 }
 
+export type DisputeChoice = 'continue' | 'complete' | 'terminate'
+
+// From GET /api/engagements/{id}/dispute and POST .../dispute/choices.
+// Written from worker/engagements/lib/dispute.ts. The latest dispute: after
+// a continue the engagement can come back to another one
+export type Dispute = {
+  status: 'open' | 'resolved'
+  started_at: string
+  dispute_due_at: string
+  my_choice: DisputeChoice | null
+  counterpart_chosen: boolean
+  counterpart_choice: DisputeChoice | null // 雙方都選了才有
+  result: DisputeChoice | 'split' | null
+}
+
 // From POST /api/engagements/{id}/payments. Written from
 // worker/engagements/create-payment.ts. The page posts fields to action_url
 // as a form, which takes the owner to 藍新

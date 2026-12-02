@@ -14,7 +14,9 @@ import {
 } from '@/api/applications'
 import { ApiError } from '@/api/client'
 import {
+  useChooseDispute,
   useCreatePayment,
+  useDispute,
   useEngagement,
   useExtendDeadline,
   useProvideEnvironment,
@@ -27,6 +29,7 @@ import { useSession } from '@/api/session'
 import type {
   Application,
   CreatedPayment,
+  Dispute,
   Engagement,
   Project,
   TesterCard,
@@ -214,8 +217,8 @@ function postToNewebPay({ action_url, fields }: CreatedPayment) {
 
 // 測試進度 of a real engagement. 付款 takes the owner to 藍新, whose
 // payment page sends them back through POST /api/payments/return to
-// ?payment=return here, or ?payment=failed when 藍新 says it failed. 已提供環境, 處理逾期 (延後 or 退款) and 評價 send
-// their requests; 爭議處理 is still the mock flow's, which does nothing yet
+// ?payment=return here, or ?payment=failed when 藍新 says it failed.
+// 已提供環境, 處理逾期 (延後 or 退款), 爭議處理 and 評價 send their requests
 function EngagementProgress({
   project,
   engagementId,
@@ -242,6 +245,11 @@ function EngagementProgress({
   const provideEnvironment = useProvideEnvironment(engagementId)
   const extendDeadline = useExtendDeadline(engagementId)
   const refund = useRefund(engagementId)
+  const { data: dispute } = useDispute(
+    engagementId,
+    engagement?.status === 'DISPUTED'
+  )
+  const chooseDispute = useChooseDispute(engagementId)
   const saveRating = useSaveRating(engagementId)
   // One request at a time, as in ApiProject
   const sending = useRef(false)
@@ -351,6 +359,7 @@ function EngagementProgress({
           : undefined,
         submitDeadline: engagement.report_due_at ?? undefined,
         rateDeadline: engagement.rating_due_at ?? undefined,
+        disputeDeadline: dispute?.dispute_due_at,
       }}
       environmentProvided={!!engagement.environment_provided_at}
       busy={
@@ -359,6 +368,7 @@ function EngagementProgress({
         provideEnvironment.isPending ||
         extendDeadline.isPending ||
         refund.isPending ||
+        chooseDispute.isPending ||
         saveRating.isPending
       }
       onPay={() =>
@@ -397,6 +407,20 @@ function EngagementProgress({
         send(
           () => refund.mutateAsync(),
           (latest) => latest?.status === 'TESTING'
+        )
+      }
+      dispute={dispute}
+      onChooseDispute={(choice) =>
+        send(
+          () => chooseDispute.mutateAsync(choice),
+          // Read again after the failure: the choice may have gone in
+          (latest) =>
+            latest?.status === 'DISPUTED' &&
+            !queryClient.getQueryData<Dispute>([
+              'engagements',
+              engagementId,
+              'dispute',
+            ])?.my_choice
         )
       }
       savedRating={

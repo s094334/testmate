@@ -2,10 +2,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
-import { useEngagement, useStartTesting } from '@/api/engagements'
+import {
+  useChooseDispute,
+  useDispute,
+  useEngagement,
+  useStartTesting,
+} from '@/api/engagements'
 import { useProject } from '@/api/projects'
 import { useSaveRating } from '@/api/ratings'
-import type { Engagement, Project } from '@/api/types'
+import type { Dispute, DisputeChoice, Engagement, Project } from '@/api/types'
 import { ReviewsDialog } from '@/components/ReviewsDialog'
 import { StatusTag } from '@/components/StatusTag'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
@@ -46,6 +51,8 @@ export function TesterEngagementPage() {
   const queryClient = useQueryClient()
   const start = useStartTesting(id)
   const saveRating = useSaveRating(id)
+  const { data: dispute } = useDispute(id, engagement?.status === 'DISPUTED')
+  const chooseDispute = useChooseDispute(id)
   // isPending only shows on the next render, and a second press can come first
   const sending = useRef(false)
 
@@ -76,7 +83,7 @@ export function TesterEngagementPage() {
 
   return (
     <ProjectPage
-      {...mockShapeOf(engagement, projectQuery.data)}
+      {...mockShapeOf(engagement, projectQuery.data, dispute)}
       waitingForEnvironment={!engagement.environment_provided_at}
       starting={start.isPending}
       onStart={async () => {
@@ -90,6 +97,34 @@ export function TesterEngagementPage() {
           if (
             queryClient.getQueryData<Engagement>(['engagements', id])
               ?.status !== 'FUNDED'
+          ) {
+            return
+          }
+          toast.add({
+            title:
+              error instanceof ApiError
+                ? error.message
+                : '無法連線，請稍後再試',
+            timeout: 4000,
+          })
+        } finally {
+          sending.current = false
+        }
+      }}
+      dispute={dispute}
+      choosingDispute={chooseDispute.isPending}
+      onChooseDispute={async (choice) => {
+        if (sending.current) return
+        sending.current = true
+        try {
+          await chooseDispute.mutateAsync(choice)
+        } catch (error) {
+          // As with 開始測試: the refetch may show it sent after all
+          if (
+            queryClient.getQueryData<Engagement>(['engagements', id])
+              ?.status !== 'DISPUTED' ||
+            queryClient.getQueryData<Dispute>(['engagements', id, 'dispute'])
+              ?.my_choice
           ) {
             return
           }
@@ -152,7 +187,11 @@ export function TesterEngagementPage() {
 }
 
 // The engagement in the shape the mock projects have, so both use one page
-function mockShapeOf(engagement: Engagement, project: Project) {
+function mockShapeOf(
+  engagement: Engagement,
+  project: Project,
+  dispute: Dispute | undefined
+) {
   return {
     project: {
       id: engagement.id,
@@ -201,6 +240,7 @@ function mockShapeOf(engagement: Engagement, project: Project) {
       successCriteria: engagement.disclosed?.success_criteria,
       submitDeadline: engagement.report_due_at ?? undefined,
       rateDeadline: engagement.rating_due_at ?? undefined,
+      disputeDeadline: dispute?.dispute_due_at,
       settlement:
         engagement.settlement?.type === 'full_payout'
           ? { payout: engagement.settlement.payout }
@@ -215,6 +255,9 @@ function ProjectPage({
   waitingForEnvironment = false,
   starting = false,
   onStart,
+  dispute,
+  choosingDispute = false,
+  onChooseDispute,
   savedRating,
   savingRating = false,
   onRate,
@@ -227,6 +270,10 @@ function ProjectPage({
   waitingForEnvironment?: boolean
   starting?: boolean
   onStart?: () => Promise<void>
+  // Their 爭議處理 only closes the dialog
+  dispute?: Dispute
+  choosingDispute?: boolean
+  onChooseDispute?: (choice: DisputeChoice) => Promise<void>
   savedRating?: Rating | null
   savingRating?: boolean
   onRate?: (rating: Rating) => Promise<void>
@@ -303,6 +350,7 @@ function ProjectPage({
         rateExpired={rateExpired}
         waitingForEnvironment={waitingForEnvironment}
         rating={rating}
+        dispute={dispute}
         onOpenEnvDialog={() => setEnvDialogOpen(true)}
         onOpenDisputeDialog={() => setDisputeDialogOpen(true)}
         onOpenRateDialog={() => setRateDialogOpen(true)}
@@ -343,6 +391,9 @@ function ProjectPage({
           company={project.owner}
           ownerEmail={detail.ownerEmail}
           deadline={detail.disputeDeadline}
+          dispute={dispute}
+          busy={choosingDispute}
+          onChoose={onChooseDispute}
         />
       )}
       {rateDialogOpen &&

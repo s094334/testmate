@@ -8,8 +8,13 @@ import { MailIcon } from '@/components/icons/MailIcon'
 import { MinusCircleIcon } from '@/components/icons/MinusCircleIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import type { Dispute, DisputeChoice } from '@/api/types'
 import type { EngagementDetails, OwnerProject } from '@/data/owner'
-import { statusLabels, type ProjectStatus } from '@/data/tester'
+import {
+  disputeChoiceLabels,
+  statusLabels,
+  type ProjectStatus,
+} from '@/data/tester'
 import { Countdown } from '@/pages/TesterProjectPage/Countdown'
 import { DisputeDialog } from './DisputeDialog'
 import { OverdueDialog } from './OverdueDialog'
@@ -32,6 +37,8 @@ export function Progress({
   onProvideEnvironment,
   onExtendDeadline,
   onRefund,
+  dispute,
+  onChooseDispute,
   savedRating,
   onRate,
   paymentCheck,
@@ -53,6 +60,8 @@ export function Progress({
   onProvideEnvironment?: () => Promise<void>
   onExtendDeadline?: (newDueAt: Date) => Promise<void>
   onRefund?: () => Promise<void>
+  dispute?: Dispute
+  onChooseDispute?: (choice: DisputeChoice) => Promise<void>
   savedRating?: Rating | null
   onRate?: (rating: Rating) => Promise<void>
   paymentCheck?: PaymentCheck | null
@@ -150,7 +159,11 @@ export function Progress({
           <WarningIcon className="text-status-dispute-text mt-[3px] size-5 flex-none" />
           <p className="flex flex-col">
             <b className="text-status-dispute-text">驗收結果有爭議</b>
-            請和{tester.fullName}協商後，回到平台選擇結果。
+            {!dispute?.my_choice
+              ? `請和${tester.fullName}協商後，回到平台選擇結果。`
+              : dispute.counterpart_choice
+                ? '雙方的選擇不同，期限到時會照「未達成一致」處理。'
+                : `你已選擇「${disputeChoiceLabels[dispute.my_choice]}」，等${tester.fullName}選擇。`}
           </p>
         </div>
       )}
@@ -392,6 +405,9 @@ export function Progress({
           testerName={tester.fullName}
           testerEmail={tester.email}
           deadline={details.disputeDeadline}
+          dispute={dispute}
+          busy={busy}
+          onChoose={onChooseDispute}
         />
       )}
 
