@@ -201,6 +201,10 @@ function mockShapeOf(engagement: Engagement, project: Project) {
       successCriteria: engagement.disclosed?.success_criteria,
       submitDeadline: engagement.report_due_at ?? undefined,
       rateDeadline: engagement.rating_due_at ?? undefined,
+      settlement:
+        engagement.settlement?.type === 'full_payout'
+          ? { payout: engagement.settlement.payout }
+          : undefined,
     },
   }
 }
