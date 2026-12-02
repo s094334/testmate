@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi'
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, inArray, ne, type SQLWrapper } from 'drizzle-orm'
 import type { SessionUser } from '../../auth/lib/session'
 import type { Db } from '../../db'
 import {
@@ -298,5 +298,91 @@ export function projectCardOf(
     reward: project.reward,
     report_days: project.report_days,
     created_at: project.created_at,
+  }
+}
+
+// projectCardSchema's fields for many projects at once, looked up by id.
+// projectIds is a subquery, not a list: D1 binds at most 100 parameters per
+// query, and a tester's applications can go past that
+export async function findProjectCards(db: Db, projectIds: SQLWrapper) {
+  const rows = await db
+    .select({
+      project: projects,
+      companyName: companies.name,
+      industry: { id: tags.id, category: tags.category, name: tags.name },
+    })
+    .from(projects)
+    .innerJoin(companies, eq(companies.userId, projects.ownerId))
+    .innerJoin(tags, eq(tags.id, companies.industryTagId))
+    .where(inArray(projects.id, projectIds))
+
+  const devices = await db
+    .select({
+      projectId: projectDevices.projectId,
+      id: projectDevices.id,
+      // A custom device has no tag; drizzle turns the all-null object into null
+      device_tag: { id: tags.id, category: tags.category, name: tags.name },
+      brand: projectDevices.brand,
+      model: projectDevices.model,
+      min_os_version: projectDevices.minOsVersion,
+      custom_name: projectDevices.customName,
+    })
+    .from(projectDevices)
+    .leftJoin(tags, eq(tags.id, projectDevices.deviceTagId))
+    .where(inArray(projectDevices.projectId, projectIds))
+    .orderBy(projectDevices.sortOrder)
+
+  const interests = await db
+    .select({
+      projectId: projectTags.projectId,
+      tag: { id: tags.id, category: tags.category, name: tags.name },
+    })
+    .from(projectTags)
+    .innerJoin(tags, eq(tags.id, projectTags.tagId))
+    .where(
+      and(
+        inArray(projectTags.projectId, projectIds),
+        eq(tags.category, 'interest')
+      )
+    )
+    .orderBy(tags.sortOrder)
+
+  const scoreOf = await findScores(
+    db,
+    db
+      .select({ id: projects.ownerId })
+      .from(projects)
+      .where(inArray(projects.id, projectIds))
+  )
+
+  return (projectId: string) => {
+    const row = rows.find((row) => row.project.id === projectId)
+    if (!row) throw new Error(`Project ${projectId} was not looked up`)
+    const { project } = row
+
+    return {
+      id: project.id,
+      name: project.name,
+      summary: project.summary,
+      company: { name: row.companyName, ...scoreOf(project.ownerId) },
+      industry: row.industry,
+      interests: interests
+        .filter((interest) => interest.projectId === project.id)
+        .map((interest) => interest.tag),
+      devices: devices
+        .filter((device) => device.projectId === project.id)
+        .map((device) => ({
+          id: device.id,
+          device_tag: device.device_tag,
+          brand: device.brand,
+          model: device.model,
+          min_os_version: device.min_os_version,
+          custom_name: device.custom_name,
+        })),
+      end_date: project.endDate,
+      reward: project.reward,
+      report_days: project.reportDays,
+      created_at: project.createdAt,
+    }
   }
 }

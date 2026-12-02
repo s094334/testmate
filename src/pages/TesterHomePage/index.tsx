@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 import { useEngagements } from '@/api/engagements'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { invitedProjects } from '@/data/tester'
+import { AppliedProjects } from './AppliedProjects'
 import { InvitedProjects } from './InvitedProjects'
 import { JoinedProjects } from './JoinedProjects'
 import { MyDevices } from './MyDevices'
@@ -42,6 +43,12 @@ export function TesterHomePage() {
             )}
           </TabsTrigger>
           <TabsTrigger
+            value="applied"
+            className="text-ink-subtle data-active:border-ink data-active:bg-surface data-active:text-ink desktop:px-6 desktop:text-[20px] flex h-12 items-center gap-2 rounded-t-md border border-b-0 border-transparent px-4 text-[18px] font-medium transition-colors duration-150 ease-out data-active:font-bold"
+          >
+            申請的專案
+          </TabsTrigger>
+          <TabsTrigger
             value="invited"
             className="text-ink-subtle data-active:border-ink data-active:bg-surface data-active:text-ink desktop:px-6 desktop:text-[20px] flex h-12 items-center gap-2 rounded-t-md border border-b-0 border-transparent px-4 text-[18px] font-medium transition-colors duration-150 ease-out data-active:font-bold"
           >
@@ -65,6 +72,12 @@ export function TesterHomePage() {
             className="desktop:max-h-none desktop:contain-size -mb-px max-h-105 min-h-0 flex-1 overflow-y-auto"
           >
             <JoinedProjects />
+          </TabsContent>
+          <TabsContent
+            value="applied"
+            className="desktop:contain-size -mb-px min-h-0 flex-1 overflow-y-auto"
+          >
+            <AppliedProjects />
           </TabsContent>
           <TabsContent
             value="invited"
