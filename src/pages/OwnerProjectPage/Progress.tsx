@@ -28,6 +28,7 @@ export function Progress({
   environmentProvided,
   busy,
   onPay,
+  onSimulatePay,
   onProvideEnvironment,
   onExtendDeadline,
   onRefund,
@@ -48,6 +49,7 @@ export function Progress({
   environmentProvided?: boolean
   busy?: boolean
   onPay?: () => Promise<void>
+  onSimulatePay?: () => Promise<void>
   onProvideEnvironment?: () => Promise<void>
   onExtendDeadline?: (newDueAt: Date) => Promise<void>
   onRefund?: () => Promise<void>
@@ -350,6 +352,7 @@ export function Progress({
             reward={project.reward}
             busy={busy}
             onPay={onPay}
+            onSimulatePay={onSimulatePay}
           />
         )}
 

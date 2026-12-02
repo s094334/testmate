@@ -19,6 +19,7 @@ import {
   useExtendDeadline,
   useProvideEnvironment,
   useRefund,
+  useSimulatePayment,
 } from '@/api/engagements'
 import { useProject } from '@/api/projects'
 import { useSaveRating } from '@/api/ratings'
@@ -233,6 +234,7 @@ function EngagementProgress({
   )
   const queryClient = useQueryClient()
   const createPayment = useCreatePayment(engagementId)
+  const simulatePayment = useSimulatePayment(engagementId)
   const provideEnvironment = useProvideEnvironment(engagementId)
   const extendDeadline = useExtendDeadline(engagementId)
   const refund = useRefund(engagementId)
@@ -349,6 +351,7 @@ function EngagementProgress({
       environmentProvided={!!engagement.environment_provided_at}
       busy={
         createPayment.isPending ||
+        simulatePayment.isPending ||
         provideEnvironment.isPending ||
         extendDeadline.isPending ||
         refund.isPending ||
@@ -359,6 +362,16 @@ function EngagementProgress({
           async () => postToNewebPay(await createPayment.mutateAsync()),
           (latest) => latest?.status === 'PENDING_PAYMENT'
         )
+      }
+      // Only shows the button: the API itself is off on the live site
+      onSimulatePay={
+        location.hostname === 'testmate.xin-ping.com'
+          ? undefined
+          : () =>
+              send(
+                () => simulatePayment.mutateAsync(),
+                (latest) => latest?.status === 'PENDING_PAYMENT'
+              )
       }
       onProvideEnvironment={() =>
         send(

@@ -8,7 +8,6 @@ import {
   engagementEvents,
   engagementStatuses,
   engagements,
-  ledgerEntries,
   ndaSignatures,
   paymentOrders,
   paymentOrderStatuses,
@@ -24,6 +23,7 @@ import {
 import { ratingOf, ratingSchema } from '../../ratings/lib/rating'
 import { findTesterCard } from '../../testers/lib/card'
 import { isDisclosed } from './disclosure'
+import { escrowBalance, settled, settlementOf } from './settlement'
 
 // EngagementSummary's next_due_at: the deadline the current status is waiting on
 export function nextDueAtOf(engagement: typeof engagements.$inferSelect) {
@@ -174,15 +174,12 @@ export async function findEngagement(
         where ${engagementEvents.engagementId} = ${engagements.id}
           and ${engagementEvents.toStatus} = 'TESTING'
       )`.mapWith(engagementEvents.createdAt),
-      // payout, platform_fee and refund all take money out of escrow
-      escrowBalance: sql<number>`(
-        select coalesce(sum(
-          case when ${ledgerEntries.type} = 'escrow_in'
-            then ${ledgerEntries.amount} else -${ledgerEntries.amount} end
-        ), 0)
-        from ${ledgerEntries}
-        where ${ledgerEntries.engagementId} = ${engagements.id}
-      )`.mapWith(Number),
+      escrowBalance: escrowBalance(),
+      settled: {
+        platformFee: settled('platform_fee'),
+        payout: settled('payout'),
+        refund: settled('refund'),
+      },
       latestPaymentStatus: sql<(typeof paymentOrderStatuses)[number] | null>`(
         select ${paymentOrders.status} from ${paymentOrders}
         where ${paymentOrders.engagementId} = ${engagements.id}
@@ -249,8 +246,7 @@ export async function findEngagement(
     latest_payment: row.latestPaymentStatus
       ? { status: row.latestPaymentStatus }
       : null,
-    // 暫時: nothing settles an engagement into the ledger yet
-    settlement: null,
+    settlement: settlementOf(row.settled),
     start_due_at: engagement.startDueAt,
     environment_provided_at: engagement.environmentProvidedAt,
     started_at: row.startedAt,
