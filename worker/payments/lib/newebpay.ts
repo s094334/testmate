@@ -6,6 +6,53 @@ import {
   timingSafeEqual,
 } from 'node:crypto'
 
+// NewebPay's test environment, on dev and the live site alike
+// (specs/mvp-phase-5.md); the live one is core.newebpay.com
+export const mpgGatewayUrl = 'https://ccore.newebpay.com/MPG/mpg_gateway'
+
+// The fields the browser posts to the MPG gateway (manual 4.2.1). Made anew on
+// every press, as TimeStamp may be at most 120 seconds off (manual p.30)
+export function mpgFieldsOf(
+  keys: { merchantId: string; hashKey: string; hashIv: string },
+  trade: {
+    merchantOrderNo: string
+    amount: number
+    notifyUrl: string
+    returnUrl: string
+    clientBackUrl: string
+    now: Date
+  }
+) {
+  // No Email: nothing about the owner is sent to NewebPay
+  const tradeInfo = encryptTradeInfo(
+    {
+      MerchantID: keys.merchantId,
+      RespondType: 'JSON',
+      TimeStamp: String(Math.floor(trade.now.getTime() / 1000)),
+      Version: '2.3',
+      MerchantOrderNo: trade.merchantOrderNo,
+      Amt: String(trade.amount),
+      ItemDesc: 'TestMate 測試報酬',
+      // The payment page fails after 15 minutes, so fewer payments come late
+      TradeLimit: '900',
+      NotifyURL: trade.notifyUrl,
+      ReturnURL: trade.returnUrl,
+      ClientBackURL: trade.clientBackUrl,
+      // Once any method is given, the ones left out are off (manual p.33, p.39)
+      CREDIT: '1',
+    },
+    keys.hashKey,
+    keys.hashIv
+  )
+
+  return {
+    MerchantID: keys.merchantId,
+    TradeInfo: tradeInfo,
+    TradeSha: tradeShaOf(tradeInfo, keys.hashKey, keys.hashIv),
+    Version: '2.3',
+  }
+}
+
 // NewebPay MPG manual 4.1.1: the request as a query string, AES-256-CBC with
 // PKCS7, in lowercase hex
 export function encryptTradeInfo(

@@ -1,0 +1,4 @@
+# The NewebPay test shop's 商店代號 and API 串接金鑰 (Hash Key, Hash IV), from its 商店資料設定 in the test environment's 會員中心
+NEWEBPAY_MERCHANT_ID=
+NEWEBPAY_HASH_KEY=
+NEWEBPAY_HASH_IV=

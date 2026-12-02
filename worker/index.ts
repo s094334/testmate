@@ -24,6 +24,7 @@ import { register, registerRoute } from './auth/register'
 import { saveCompany, saveCompanyRoute } from './auth/save-company'
 import { saveProfile, saveProfileRoute } from './auth/save-profile'
 import { approve, approveRoute } from './engagements/approve'
+import { createPayment, createPaymentRoute } from './engagements/create-payment'
 import {
   extendDeadline,
   extendDeadlineRoute,
@@ -90,6 +91,7 @@ app.openapi(listEngagementsRoute, listEngagements)
 app.openapi(getEngagementRoute, getEngagement)
 app.openapi(getNdaRoute, getNda)
 app.openapi(signNdaRoute, signNda)
+app.openapi(createPaymentRoute, createPayment)
 // Temporary, remove after 藍新
 app.openapi(simulatePaymentRoute, simulatePayment)
 app.openapi(provideEnvironmentRoute, provideEnvironment)
