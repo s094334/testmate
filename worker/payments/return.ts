@@ -10,7 +10,7 @@ export const paymentReturnRoute = createRoute({
   responses: {
     303: {
       description:
-        '藍新的 ReturnURL，由負責人的瀏覽器 POST 回來。不寫入資料庫、不改變狀態；付款結果只看付款通知。驗證成功且找得到付款單：Location 為 /owner/projects/{專案 id}?payment=return；TradeSha 錯誤、解密失敗、內容不符、訂單編號不存在、金鑰沒設或任何錯誤：Location 為 /owner，不帶 id',
+        '藍新的 ReturnURL，由負責人的瀏覽器 POST 回來。不寫入資料庫、不改變狀態；付款結果只看付款通知。驗證成功且找得到付款單：Location 為 /owner/projects/{專案 id}?payment=return，藍新回傳付款失敗時為 ?payment=failed；TradeSha 錯誤、解密失敗、內容不符、訂單編號不存在、金鑰沒設或任何錯誤：Location 為 /owner，不帶 id',
     },
   },
 })
@@ -42,9 +42,14 @@ export const paymentReturn: RouteHandler<
       .where(eq(paymentOrders.merchantOrderNo, notice.merchantOrderNo))
     if (!order) return c.redirect('/owner', 303)
 
-    // Whether it was paid is left to the page, which asks the API: only the
-    // payment notice decides that
-    return c.redirect(`/owner/projects/${order.projectId}?payment=return`, 303)
+    // A failure is shown at once: 藍新 may send no notice for it (seen while
+    // its test site was down for maintenance), and the page would wait for
+    // nothing. Whether it was paid is still left to the page, which asks the
+    // API: only the payment notice decides that
+    return c.redirect(
+      `/owner/projects/${order.projectId}?payment=${notice.paid ? 'return' : 'failed'}`,
+      303
+    )
   } catch (err) {
     console.error(err)
     return c.redirect('/owner', 303)

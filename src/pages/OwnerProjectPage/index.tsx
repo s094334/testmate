@@ -214,7 +214,7 @@ function postToNewebPay({ action_url, fields }: CreatedPayment) {
 
 // 測試進度 of a real engagement. 付款 takes the owner to 藍新, whose
 // payment page sends them back through POST /api/payments/return to
-// ?payment=return here. 已提供環境, 處理逾期 (延後 or 退款) and 評價 send
+// ?payment=return here, or ?payment=failed when 藍新 says it failed. 已提供環境, 處理逾期 (延後 or 退款) and 評價 send
 // their requests; 爭議處理 is still the mock flow's, which does nothing yet
 function EngagementProgress({
   project,
@@ -225,7 +225,11 @@ function EngagementProgress({
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [paymentCheck, setPaymentCheck] = useState<PaymentCheck | null>(() =>
-    searchParams.get('payment') === 'return' ? 'checking' : null
+    searchParams.get('payment') === 'return'
+      ? 'checking'
+      : searchParams.get('payment') === 'failed'
+        ? 'failed'
+        : null
   )
   const { data: engagement, isError } = useEngagement(
     engagementId,
