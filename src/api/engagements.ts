@@ -73,9 +73,9 @@ export function useCreatePayment(id: string) {
   })
 }
 
-// Temporary, remove once 藍新's notice funds the engagement. 付款 no longer
-// calls it: it makes the engagement FUNDED at once, standing in for the
-// payment page and 藍新's notice. Refetches as useSignNda does
+// For development only: makes the engagement FUNDED at once, standing in for
+// the payment page and 藍新's notice, which cannot reach a local machine.
+// The API answers 404 on the live site. Refetches as useSignNda does
 export function useSimulatePayment(id: string) {
   const queryClient = useQueryClient()
 

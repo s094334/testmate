@@ -1,7 +1,9 @@
-// Temporary: remove after 藍新. Until the payment order (API.md 26) and the
-// payment notice (API.md 46) exist, the owner's 付款 makes the engagement
-// FUNDED right away, as the notice would, with no money and no ledger.
-// Any owner can mark their own engagement paid with it, on every site
+// For development only: makes the engagement FUNDED right away, as 藍新's
+// payment notice would, with no payment order and no ledger. 藍新 cannot
+// reach a local machine with its notice, so this is how an engagement gets
+// past 付款 there. Only where SIMULATED_PAYMENT is on (env.dev in
+// wrangler.jsonc, or .dev.vars); anywhere else, the live site included, it
+// answers as if it were not there
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { createDb } from '../db'
 import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
@@ -20,7 +22,7 @@ export const simulatePaymentRoute = createRoute({
   responses: {
     200: {
       description:
-        '暫時的模擬付款，接上藍新後移除。PENDING_PAYMENT → FUNDED；funded_at 為現在，start_due_at 為 7 天後；沒有付款單與帳本',
+        '開發用的模擬付款，只在 SIMULATED_PAYMENT 為 on 的環境（本機、dev）可用。PENDING_PAYMENT → FUNDED；funded_at 為現在，start_due_at 為 7 天後；沒有付款單與帳本',
       content: {
         'application/json': {
           schema: z.object({ data: engagementSchema, error: z.null() }),
@@ -33,7 +35,9 @@ export const simulatePaymentRoute = createRoute({
       description:
         'FORBIDDEN（不是負責人、不是這筆合作的負責人，或 Origin 不是本站）',
     },
-    404: { description: 'NOT_FOUND（合作不存在）' },
+    404: {
+      description: 'NOT_FOUND（合作不存在，或這個環境沒有開啟模擬付款）',
+    },
     409: {
       description:
         'INVALID_STATE（狀態不是 PENDING_PAYMENT，或已過 payment_due_at）',
@@ -45,6 +49,10 @@ export const simulatePayment: RouteHandler<
   typeof simulatePaymentRoute,
   AuthEnv
 > = async (c) => {
+  if (c.env.SIMULATED_PAYMENT !== 'on') {
+    return fail(c, 404, 'NOT_FOUND', '找不到這個 API')
+  }
+
   const { id } = c.req.valid('param')
   const db = createDb(c.env)
 

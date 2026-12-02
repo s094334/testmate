@@ -19,6 +19,7 @@ export function PayDialog({
   reward,
   busy,
   onPay,
+  onSimulatePay,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -28,6 +29,8 @@ export function PayDialog({
   reward: number
   busy?: boolean
   onPay: () => Promise<void>
+  // Not in the design: a development tool, off the live site
+  onSimulatePay?: () => Promise<void>
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -89,6 +92,17 @@ export function PayDialog({
               前往付款
             </button>
           </div>
+
+          {onSimulatePay && (
+            <button
+              type="button"
+              onClick={onSimulatePay}
+              disabled={busy}
+              className="text-ink-subtle min-h-11 cursor-pointer self-center underline disabled:cursor-default"
+            >
+              模擬付款（測試用，不經過藍新）
+            </button>
+          )}
         </DialogPopup>
       </DialogPortal>
     </Dialog>
