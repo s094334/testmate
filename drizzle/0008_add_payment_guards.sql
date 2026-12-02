@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX `ledger_entries_one_type_per_payment_order` ON `ledger_entries` (`payment_order_id`,`type`);--> statement-breakpoint
+CREATE UNIQUE INDEX `payment_orders_one_pending_per_engagement` ON `payment_orders` (`engagement_id`) WHERE "payment_orders"."status" = 'pending';

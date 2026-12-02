@@ -237,6 +237,8 @@ export const joinedProjectDetails: Record<
     // SUBMITTED, COMPLETED
     submittedAt?: string
     paidAt?: string
+    // A real engagement only, from the ledger once 驗收通過 has paid out
+    settlement?: { payout: number }
   }
 > = {
   p1: {

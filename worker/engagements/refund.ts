@@ -14,7 +14,8 @@ export const refundRoute = createRoute({
   },
   responses: {
     200: {
-      description: 'TESTING → REFUNDED，全額退款給負責人。退款待金流完成後補上',
+      description:
+        'TESTING → REFUNDED，全額退款給負責人：帳本寫入等於代管餘額的 refund，代管餘額變成 0；代管餘額為 0（模擬付款入帳）時不寫帳本、settlement 為 null',
       content: {
         'application/json': {
           schema: z.object({ data: engagementSchema, error: z.null() }),

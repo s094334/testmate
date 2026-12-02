@@ -9,6 +9,8 @@ import {
   engagementStatuses,
   engagements,
   ndaSignatures,
+  paymentOrders,
+  paymentOrderStatuses,
   projectDevices,
   projectTestItems,
   projects,
@@ -21,6 +23,7 @@ import {
 import { ratingOf, ratingSchema } from '../../ratings/lib/rating'
 import { findTesterCard } from '../../testers/lib/card'
 import { isDisclosed } from './disclosure'
+import { escrowBalance, settled, settlementOf } from './settlement'
 
 // EngagementSummary's next_due_at: the deadline the current status is waiting on
 export function nextDueAtOf(engagement: typeof engagements.$inferSelect) {
@@ -88,9 +91,7 @@ export const engagementSchema = z.object({
   payment_due_at: z.iso.datetime().nullable(),
   funded_at: z.iso.datetime().nullable(),
   escrow_balance: z.int(),
-  latest_payment: z
-    .object({ status: z.enum(['pending', 'paid', 'failed']) })
-    .nullable(),
+  latest_payment: z.object({ status: z.enum(paymentOrderStatuses) }).nullable(),
   settlement: z
     .object({
       type: z.enum(['full_payout', 'full_refund', 'split']),
@@ -173,6 +174,18 @@ export async function findEngagement(
         where ${engagementEvents.engagementId} = ${engagements.id}
           and ${engagementEvents.toStatus} = 'TESTING'
       )`.mapWith(engagementEvents.createdAt),
+      escrowBalance: escrowBalance(),
+      settled: {
+        platformFee: settled('platform_fee'),
+        payout: settled('payout'),
+        refund: settled('refund'),
+      },
+      latestPaymentStatus: sql<(typeof paymentOrderStatuses)[number] | null>`(
+        select ${paymentOrders.status} from ${paymentOrders}
+        where ${paymentOrders.engagementId} = ${engagements.id}
+        order by ${paymentOrders.createdAt} desc
+        limit 1
+      )`,
     })
     .from(engagements)
     .innerJoin(projects, eq(projects.id, engagements.projectId))
@@ -229,11 +242,11 @@ export async function findEngagement(
     nda_signed_at: row.ndaSignedAt,
     payment_due_at: engagement.paymentDueAt,
     funded_at: engagement.fundedAt,
-    // 暫時: the ledger does not exist yet, so nothing is held in escrow
-    escrow_balance: 0,
-    // 暫時: payments and the ledger do not exist yet
-    latest_payment: null,
-    settlement: null,
+    escrow_balance: row.escrowBalance,
+    latest_payment: row.latestPaymentStatus
+      ? { status: row.latestPaymentStatus }
+      : null,
+    settlement: settlementOf(row.settled),
     start_due_at: engagement.startDueAt,
     environment_provided_at: engagement.environmentProvidedAt,
     started_at: row.startedAt,
