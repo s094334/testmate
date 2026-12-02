@@ -17,11 +17,16 @@ export function useEngagements() {
   })
 }
 
-export function useEngagement(id: string, enabled = true) {
+export function useEngagement(
+  id: string,
+  enabled = true,
+  refetchInterval: number | false = false
+) {
   return useQuery({
     queryKey: ['engagements', id],
     queryFn: () => request<Engagement>(`/api/engagements/${id}`),
     enabled,
+    refetchInterval,
   })
 }
 

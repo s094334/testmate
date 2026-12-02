@@ -17,6 +17,10 @@ import { PayDialog } from './PayDialog'
 import { RateDialog, type Rating } from './RateDialog'
 import { SendEnvDialog } from './SendEnvDialog'
 
+// After coming back from 藍新's payment page with ?payment=return; see
+// EngagementProgress
+export type PaymentCheck = 'checking' | 'funded' | 'failed' | 'late' | 'timeout'
+
 export function Progress({
   project,
   status,
@@ -29,6 +33,7 @@ export function Progress({
   onRefund,
   savedRating,
   onRate,
+  paymentCheck,
 }: {
   project: Pick<OwnerProject, 'id' | 'name'> & {
     details: Pick<OwnerProject['details'], 'testPeriod'>
@@ -48,9 +53,12 @@ export function Progress({
   onRefund?: () => Promise<void>
   savedRating?: Rating | null
   onRate?: (rating: Rating) => Promise<void>
+  paymentCheck?: PaymentCheck | null
 }) {
   const [payDialogOpen, setPayDialogOpen] = useState(false)
-  const [envDialogOpen, setEnvDialogOpen] = useState(false)
+  // 付款完成 opens by itself when the payment is seen coming in. Only read
+  // when Progress mounts, so EngagementProgress gives it a new key then
+  const [envDialogOpen, setEnvDialogOpen] = useState(paymentCheck === 'funded')
   const [envProvided, setEnvProvided] = useState(false)
   const [overdueDialogOpen, setOverdueDialogOpen] = useState(false)
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
@@ -208,7 +216,9 @@ export function Progress({
         </div>
 
         <div className="tablet:items-end tablet:max-w-90 flex flex-none flex-col gap-2.5">
-          {status === 'PENDING_PAYMENT' && (
+          {/* Hidden, not disabled, while 付款確認中: a gray 付款 reads as
+              one more payment to make once it turns back on */}
+          {status === 'PENDING_PAYMENT' && paymentCheck !== 'checking' && (
             <button
               type="button"
               onClick={() => setPayDialogOpen(true)}
@@ -280,7 +290,15 @@ export function Progress({
           )}
           {status === 'PENDING_PAYMENT' && (
             <p className="text-ink-subtle tablet:text-right">
-              {details.ndaSignedAt} 已簽署保密協議，請在 3 天內付款
+              {paymentCheck === 'checking'
+                ? '付款確認中…'
+                : paymentCheck === 'failed'
+                  ? '付款沒有成功，請再試一次'
+                  : paymentCheck === 'late'
+                    ? '已超過付款期限，這筆款項會退回'
+                    : paymentCheck === 'timeout'
+                      ? '還沒收到付款結果，請稍後重新整理頁面'
+                      : `${details.ndaSignedAt} 已簽署保密協議，請在 3 天內付款`}
             </p>
           )}
           {status === 'TESTING' && !overdue && (

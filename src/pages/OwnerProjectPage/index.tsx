@@ -1,6 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router'
 import {
   useDeclineApplication,
   useProjectApplications,
@@ -34,7 +40,7 @@ import {
   recruitCandidates,
   type RecruitCandidate,
 } from '@/data/owner'
-import { Progress } from './Progress'
+import { Progress, type PaymentCheck } from './Progress'
 import { Recruiting } from './Recruiting'
 
 export function OwnerProjectPage() {
@@ -205,10 +211,10 @@ function postToNewebPay({ action_url, fields }: CreatedPayment) {
   form.submit()
 }
 
-// 測試進度 of a real engagement. 付款 takes the owner to 藍新, but 藍新's
-// notice is not handled yet, so the engagement stays PENDING_PAYMENT after
-// paying. 已提供環境, 處理逾期 (延後 or 退款) and 評價 send their requests;
-// 爭議處理 is still the mock flow's, which does nothing yet
+// 測試進度 of a real engagement. 付款 takes the owner to 藍新, whose
+// payment page sends them back through POST /api/payments/return to
+// ?payment=return here. 已提供環境, 處理逾期 (延後 or 退款) and 評價 send
+// their requests; 爭議處理 is still the mock flow's, which does nothing yet
 function EngagementProgress({
   project,
   engagementId,
@@ -216,7 +222,15 @@ function EngagementProgress({
   project: Project
   engagementId: string
 }) {
-  const { data: engagement, isError } = useEngagement(engagementId)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [paymentCheck, setPaymentCheck] = useState<PaymentCheck | null>(() =>
+    searchParams.get('payment') === 'return' ? 'checking' : null
+  )
+  const { data: engagement, isError } = useEngagement(
+    engagementId,
+    true,
+    paymentCheck === 'checking' ? 2000 : false
+  )
   const queryClient = useQueryClient()
   const createPayment = useCreatePayment(engagementId)
   const provideEnvironment = useProvideEnvironment(engagementId)
@@ -225,6 +239,37 @@ function EngagementProgress({
   const saveRating = useSaveRating(engagementId)
   // One request at a time, as in ApiProject
   const sending = useRef(false)
+
+  // Only 藍新's payment notice changes the engagement, and it may come after
+  // the owner is back, so latest_payment still pending means wait
+  if (paymentCheck === 'checking' && engagement) {
+    if (engagement.status !== 'PENDING_PAYMENT') {
+      setPaymentCheck(engagement.status === 'FUNDED' ? 'funded' : null)
+    } else if (engagement.latest_payment?.status === 'failed') {
+      setPaymentCheck('failed')
+    } else if (engagement.latest_payment?.status === 'paid') {
+      // Paid after payment_due_at: the notice records it and refunds it
+      setPaymentCheck('late')
+    }
+  }
+
+  useEffect(() => {
+    if (paymentCheck !== 'checking') return
+    const timer = setTimeout(() => setPaymentCheck('timeout'), 60 * 1000)
+    return () => clearTimeout(timer)
+  }, [paymentCheck])
+
+  // Once there is an answer, so reloading the page does not wait again
+  useEffect(() => {
+    if (paymentCheck === 'checking' || !searchParams.has('payment')) return
+    setSearchParams(
+      (params) => {
+        params.delete('payment')
+        return params
+      },
+      { replace: true }
+    )
+  }, [paymentCheck, searchParams, setSearchParams])
 
   // A reply lost on the way may still have gone through. The mutation fails
   // only after the refetch, so the failure shows only when the engagement,
@@ -260,6 +305,9 @@ function EngagementProgress({
 
   return (
     <Progress
+      // A new key starts Progress again, which opens 付款完成
+      key={paymentCheck === 'funded' ? 'funded' : 'progress'}
+      paymentCheck={paymentCheck}
       project={{
         id: project.id,
         name: project.name,
