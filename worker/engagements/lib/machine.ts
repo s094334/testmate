@@ -98,9 +98,10 @@ export const transitions = {
     ],
     uniqueColumns: [ndaSignatures.engagementId],
   },
-  // For now only from POST /api/engagements/{id}/simulate-payment, which
-  // stands in for 藍新's payment notice. Without the ledger yet, no escrow_in
-  // is written. TODO: write escrow_in in the same batch once there is a ledger
+  // From 藍新's payment notice: worker/payments/notify.ts adds the paid order
+  // and its escrow_in as alsoWrite. Also from the temporary
+  // POST /api/engagements/{id}/simulate-payment, which has no order and
+  // writes no escrow_in
   fund: {
     from: 'PENDING_PAYMENT',
     to: 'FUNDED',

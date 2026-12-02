@@ -54,6 +54,8 @@ import {
 import { checkOrigin } from './http/origin'
 import { fail, validationFailed } from './http/response'
 import { listIssues, listIssuesRoute } from './issues/list'
+import { paymentNotice, paymentNoticeRoute } from './payments/notify'
+import { paymentReturn, paymentReturnRoute } from './payments/return'
 import { createProject, createProjectRoute } from './projects/create'
 import { getProject, getProjectRoute } from './projects/get'
 import { listProjects, listProjectsRoute } from './projects/list'
@@ -92,6 +94,8 @@ app.openapi(getEngagementRoute, getEngagement)
 app.openapi(getNdaRoute, getNda)
 app.openapi(signNdaRoute, signNda)
 app.openapi(createPaymentRoute, createPayment)
+app.openapi(paymentNoticeRoute, paymentNotice)
+app.openapi(paymentReturnRoute, paymentReturn)
 // Temporary, remove after 藍新
 app.openapi(simulatePaymentRoute, simulatePayment)
 app.openapi(provideEnvironmentRoute, provideEnvironment)
