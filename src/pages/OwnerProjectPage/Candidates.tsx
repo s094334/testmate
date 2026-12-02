@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '@/components/Avatar'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { ReviewsDialog } from '@/components/ReviewsDialog'
 import { ClockIcon } from '@/components/icons/ClockIcon'
 import { CrossIcon } from '@/components/icons/CrossIcon'
 import { HeartIcon } from '@/components/icons/HeartIcon'
@@ -25,6 +26,7 @@ export function Candidates({
     action: 'choose' | 'decline'
     candidate: RecruitCandidate
   } | null>(null)
+  const [reviewing, setReviewing] = useState<RecruitCandidate | null>(null)
 
   if (candidates.length === 0) {
     return (
@@ -70,6 +72,7 @@ export function Candidates({
                           <b className="text-ink">{candidate.rating}</b>
                           <button
                             type="button"
+                            onClick={() => setReviewing(candidate)}
                             className="min-h-8 cursor-pointer"
                           >
                             （{candidate.reviews} 則評論）
@@ -213,6 +216,13 @@ export function Candidates({
         >
           拒絕後就無法再次選擇這位測試人員，對方也不會收到通知。
         </ConfirmDialog>
+      )}
+      {reviewing?.testerId && (
+        <ReviewsDialog
+          userId={reviewing.testerId}
+          name={reviewing.name}
+          onClose={() => setReviewing(null)}
+        />
       )}
     </>
   )

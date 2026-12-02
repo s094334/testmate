@@ -24,6 +24,7 @@ import { register, registerRoute } from './auth/register'
 import { saveCompany, saveCompanyRoute } from './auth/save-company'
 import { saveProfile, saveProfileRoute } from './auth/save-profile'
 import { approve, approveRoute } from './engagements/approve'
+import { createPayment, createPaymentRoute } from './engagements/create-payment'
 import {
   extendDeadline,
   extendDeadlineRoute,
@@ -55,9 +56,14 @@ import {
 import { checkOrigin } from './http/origin'
 import { fail, validationFailed } from './http/response'
 import { listIssues, listIssuesRoute } from './issues/list'
+import { paymentNotice, paymentNoticeRoute } from './payments/notify'
+import { paymentReturn, paymentReturnRoute } from './payments/return'
 import { createProject, createProjectRoute } from './projects/create'
 import { getProject, getProjectRoute } from './projects/get'
 import { listProjects, listProjectsRoute } from './projects/list'
+import { createRating, createRatingRoute } from './ratings/create'
+import { listRatings, listRatingsRoute } from './ratings/list'
+import { updateRating, updateRatingRoute } from './ratings/update'
 import { listTags, listTagsRoute } from './tags/list'
 
 const app = new OpenAPIHono<{ Bindings: Env }>({
@@ -89,6 +95,9 @@ app.openapi(listEngagementsRoute, listEngagements)
 app.openapi(getEngagementRoute, getEngagement)
 app.openapi(getNdaRoute, getNda)
 app.openapi(signNdaRoute, signNda)
+app.openapi(createPaymentRoute, createPayment)
+app.openapi(paymentNoticeRoute, paymentNotice)
+app.openapi(paymentReturnRoute, paymentReturn)
 // Temporary, remove after 藍新
 app.openapi(simulatePaymentRoute, simulatePayment)
 app.openapi(provideEnvironmentRoute, provideEnvironment)
@@ -105,6 +114,9 @@ app.openapi(refundRoute, refund)
 app.openapi(getDisputeRoute, getDispute)
 app.openapi(chooseDisputeRoute, chooseDispute)
 app.openapi(listIssuesRoute, listIssues)
+app.openapi(listRatingsRoute, listRatings)
+app.openapi(createRatingRoute, createRating)
+app.openapi(updateRatingRoute, updateRating)
 app.openapi(listTagsRoute, listTags)
 
 app.notFound((c) => fail(c, 404, 'NOT_FOUND', '找不到這個 API'))

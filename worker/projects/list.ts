@@ -19,6 +19,7 @@ import {
   tags,
 } from '../db/schema'
 import { ok } from '../http/response'
+import { findScores } from '../ratings/lib/rating'
 import { decodeCursor, encodeCursor } from './lib/cursor'
 import { projectCardSchema } from './lib/project'
 import { taiwanToday } from './lib/today'
@@ -230,13 +231,17 @@ export const listProjects: RouteHandler<
     )
     .orderBy(tags.sortOrder)
 
+  const scoreOf = await findScores(
+    db,
+    page.map((row) => row.project.ownerId)
+  )
+
   return ok(c, {
     items: page.map(({ project, companyName, industry }) => ({
       id: project.id,
       name: project.name,
       summary: project.summary,
-      // Ratings do not exist yet
-      company: { name: companyName, average_score: null, rating_count: 0 },
+      company: { name: companyName, ...scoreOf(project.ownerId) },
       industry,
       interests: interests
         .filter((interest) => interest.projectId === project.id)

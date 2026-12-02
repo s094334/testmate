@@ -47,8 +47,29 @@
     {
       "idx": 6,
       "version": "6",
-      "when": 1796098283624,
-      "tag": "0006_add_disputes",
+      "when": 1796087378070,
+      "tag": "0006_add_ratings",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796125762140,
+      "tag": "0007_add_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796128519687,
+      "tag": "0008_add_payment_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796200302355,
+      "tag": "0009_add_disputes",
       "breakpoints": true
     }
   ]

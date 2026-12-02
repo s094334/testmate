@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "bf5214fd-bef0-4c13-9efc-7ea9bce72b7a",
+  "id": "1cf92c51-1b24-404c-a64d-c3acf9306a46",
   "prevId": "cc3e4284-c99f-49f1-8217-68b55e4ae1c1",
   "tables": {
     "dispute_agreements": {
@@ -1199,115 +1199,6 @@
         }
       }
     },
-    "disputes": {
-      "name": "disputes",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "engagement_id": {
-          "name": "engagement_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "dispute_due_at": {
-          "name": "dispute_due_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "owner_choice": {
-          "name": "owner_choice",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "tester_choice": {
-          "name": "tester_choice",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "resolved_at": {
-          "name": "resolved_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "result": {
-          "name": "result",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "disputes_one_open_per_engagement": {
-          "name": "disputes_one_open_per_engagement",
-          "columns": [
-            "engagement_id"
-          ],
-          "isUnique": true,
-          "where": "\"disputes\".\"resolved_at\" is null"
-        },
-        "disputes_engagement_id_index": {
-          "name": "disputes_engagement_id_index",
-          "columns": [
-            "engagement_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "disputes_engagement_id_engagements_id_fk": {
-          "name": "disputes_engagement_id_engagements_id_fk",
-          "tableFrom": "disputes",
-          "tableTo": "engagements",
-          "columnsFrom": [
-            "engagement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "disputes_owner_choice_values": {
-          "name": "disputes_owner_choice_values",
-          "value": "\"disputes\".\"owner_choice\" in ('continue', 'complete', 'terminate')"
-        },
-        "disputes_tester_choice_values": {
-          "name": "disputes_tester_choice_values",
-          "value": "\"disputes\".\"tester_choice\" in ('continue', 'complete', 'terminate')"
-        },
-        "disputes_result_values": {
-          "name": "disputes_result_values",
-          "value": "\"disputes\".\"result\" in ('continue', 'complete', 'terminate', 'split')"
-        }
-      }
-    },
     "engagement_events": {
       "name": "engagement_events",
       "columns": {
@@ -2485,6 +2376,134 @@
         "test_reports_last_issue_no_not_negative": {
           "name": "test_reports_last_issue_no_not_negative",
           "value": "\"test_reports\".\"last_issue_no\" >= 0"
+        }
+      }
+    },
+    "ratings": {
+      "name": "ratings",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "engagement_id": {
+          "name": "engagement_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rater_id": {
+          "name": "rater_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ratee_id": {
+          "name": "ratee_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "score": {
+          "name": "score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "ratings_ratee_id_index": {
+          "name": "ratings_ratee_id_index",
+          "columns": [
+            "ratee_id"
+          ],
+          "isUnique": false
+        },
+        "ratings_engagement_id_rater_id_unique": {
+          "name": "ratings_engagement_id_rater_id_unique",
+          "columns": [
+            "engagement_id",
+            "rater_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "ratings_engagement_id_engagements_id_fk": {
+          "name": "ratings_engagement_id_engagements_id_fk",
+          "tableFrom": "ratings",
+          "tableTo": "engagements",
+          "columnsFrom": [
+            "engagement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "ratings_rater_id_users_id_fk": {
+          "name": "ratings_rater_id_users_id_fk",
+          "tableFrom": "ratings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "rater_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "ratings_ratee_id_users_id_fk": {
+          "name": "ratings_ratee_id_users_id_fk",
+          "tableFrom": "ratings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "ratee_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ratings_score_range": {
+          "name": "ratings_score_range",
+          "value": "\"ratings\".\"score\" between 1 and 5"
         }
       }
     }

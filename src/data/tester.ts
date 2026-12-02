@@ -213,6 +213,8 @@ export const joinedProjectDetails: Record<
   {
     rating: number | null // null：還沒有評價
     reviews: number
+    // The company owner's user id, which 公司評價 needs; the mock projects have none
+    ownerId?: string
     intro: string
     requirements: string[]
     place: string
@@ -235,6 +237,8 @@ export const joinedProjectDetails: Record<
     // SUBMITTED, COMPLETED
     submittedAt?: string
     paidAt?: string
+    // A real engagement only, from the ledger once 驗收通過 has paid out
+    settlement?: { payout: number }
   }
 > = {
   p1: {

@@ -13,6 +13,7 @@ export function StatusBanner({
   detail,
   overdue,
   ndaExpired,
+  rateExpired,
   waitingForEnvironment,
   rating,
   onOpenEnvDialog,
@@ -23,6 +24,7 @@ export function StatusBanner({
   detail: (typeof joinedProjectDetails)[string]
   overdue: boolean
   ndaExpired: boolean
+  rateExpired: boolean
   waitingForEnvironment: boolean
   rating: Rating | null
   onOpenEnvDialog: () => void
@@ -113,7 +115,12 @@ export function StatusBanner({
         </p>
       )}
       {project.status === 'COMPLETED' && (
-        <p className="tablet:text-[18px] font-bold">驗收通過，報酬已撥款給你</p>
+        <p className="tablet:text-[18px] font-bold">
+          驗收通過，報酬
+          {detail.settlement &&
+            `（扣完平台費為 NT$ ${detail.settlement.payout.toLocaleString('zh-TW')}）`}
+          將撥款給你
+        </p>
       )}
       {project.status === 'CANCELLED' && (
         <p className="tablet:text-[18px] font-bold">這筆媒合已取消</p>
@@ -153,7 +160,7 @@ export function StatusBanner({
           className="tablet:flex ml-auto hidden flex-col items-end text-right"
         />
       )}
-      {project.status === 'COMPLETED' && rating && (
+      {project.status === 'COMPLETED' && rating && !rateExpired && (
         <Countdown
           label="可修改至"
           deadline={rating.editableUntil}
@@ -211,7 +218,7 @@ export function StatusBanner({
           爭議處理
         </button>
       )}
-      {project.status === 'COMPLETED' && (
+      {project.status === 'COMPLETED' && !rateExpired && (
         <button
           type="button"
           onClick={onOpenRateDialog}

@@ -23,6 +23,7 @@ export type ErrorCode =
   | 'REPORT_INCOMPLETE'
   | 'REPORT_OVERDUE'
   | 'ALREADY_CHOSEN'
+  | 'ALREADY_RATED'
   | 'TOO_MANY_ATTEMPTS'
   | 'INTERNAL_ERROR'
 

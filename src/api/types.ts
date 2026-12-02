@@ -277,14 +277,7 @@ export type Engagement = {
   rejection_count: number
   review_due_at: string | null
   rating_due_at: string | null
-  my_rating: {
-    id: string
-    engagement_id: string
-    score: number
-    comment: string
-    submitted_at: string
-    published_at: string | null
-  } | null
+  my_rating: SubmittedRating | null
   counterpart_rated: boolean
   created_at: string
   // FUNDED 以後（不含 CANCELLED）才有；之前是 null
@@ -296,6 +289,51 @@ export type Engagement = {
     owner_contact: { real_name: string; phone: string; email: string }
     tester_contact: { real_name: string; phone: string; email: string }
   } | null
+}
+
+// From POST /api/engagements/{id}/payments. Written from
+// worker/engagements/create-payment.ts. The page posts fields to action_url
+// as a form, which takes the owner to 藍新
+export type CreatedPayment = {
+  payment_order_id: string
+  merchant_order_no: string
+  amount: number
+  action_url: string
+  fields: {
+    MerchantID: string
+    TradeInfo: string
+    TradeSha: string
+    Version: string
+  }
+}
+
+// API.md `Rating`: my_rating, and the reply of POST /api/ratings and
+// PUT /api/ratings/{id}. Written from worker/ratings/lib/rating.ts.
+// Named apart from the rate dialogs' Rating
+export type SubmittedRating = {
+  id: string
+  engagement_id: string
+  score: number
+  comment: string
+  submitted_at: string
+  published_at: string | null // null until rating_due_at
+}
+
+// From GET /api/ratings?user_id=. Written from worker/ratings/list.ts.
+// Public ratings only, newest first
+export type ReceivedRatings = {
+  average_score: number | null // null：還沒有評價
+  rating_count: number
+  items: {
+    id: string
+    score: number
+    comment: string
+    rater_name: string | null // 公司名稱或測試人員暱稱；null：沒填暱稱
+    rater_avatar_shape: AvatarShape
+    rater_role: 'owner' | 'tester'
+    project_name: string
+    published_at: string
+  }[]
 }
 
 // What GET /api/engagements/{id}/nda gives to fill in the text, which is in

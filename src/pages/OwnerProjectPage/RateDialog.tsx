@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { joinComment, splitComment } from '@/api/ratings'
 import { CloseIcon } from '@/components/icons/CloseIcon'
 import { MailIcon } from '@/components/icons/MailIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
@@ -13,9 +14,10 @@ import {
 
 export type Rating = {
   stars: number
-  reasons: string[]
+  // As the API keeps it: the checked reasons, if any, before the comment, joined by 、
   comment: string
-  // ISO time: 7 days after the first rating was sent
+  // ISO time. rating_due_at for a real engagement; the mock projects make it
+  // 7 days after the first rating was sent
   editableUntil: string
 }
 
@@ -26,6 +28,7 @@ export function RateDialog({
   testerEmail,
   rateDeadline,
   saved,
+  busy,
   onSave,
 }: {
   onClose: () => void
@@ -33,11 +36,26 @@ export function RateDialog({
   testerEmail: string
   rateDeadline: string
   saved: Rating | null
-  onSave: (rating: Rating) => void
+  busy?: boolean
+  onSave: (rating: Rating) => void | Promise<void>
 }) {
   const [stars, setStars] = useState(saved?.stars ?? 0)
-  const [reasons, setReasons] = useState(saved?.reasons ?? [])
-  const [comment, setComment] = useState(saved?.comment ?? '')
+  const reasonChoices =
+    stars >= 4
+      ? [
+          '報告詳細且清楚',
+          '截圖錄影完整',
+          '準時交件',
+          '回覆迅速',
+          '發現關鍵問題',
+        ]
+      : ['報告不完整', '缺少截圖或錄影', '延遲交件', '回覆很慢', '沒照清單測試']
+  const [reasons, setReasons] = useState(
+    splitComment(saved?.comment ?? '', reasonChoices).reasons
+  )
+  const [comment, setComment] = useState(
+    splitComment(saved?.comment ?? '', reasonChoices).comment
+  )
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -63,7 +81,7 @@ export function RateDialog({
               {testerEmail}
             </a>
             <span className="text-ink-muted">
-              專案已完成，有問題可以直接聯絡。
+              專案已完成，如有後續問題，仍可直接與對方聯絡。
             </span>
           </div>
 
@@ -107,22 +125,7 @@ export function RateDialog({
                 {stars >= 4 ? '讚一個' : '選取一個或多個問題'}
               </legend>
               <div data-role="owner" className="flex flex-wrap gap-2">
-                {(stars >= 4
-                  ? [
-                      '報告詳細且清楚',
-                      '截圖錄影完整',
-                      '準時交件',
-                      '回覆迅速',
-                      '發現關鍵問題',
-                    ]
-                  : [
-                      '報告不完整',
-                      '缺少截圖或錄影',
-                      '延遲交件',
-                      '回覆很慢',
-                      '沒照清單測試',
-                    ]
-                ).map((reason) => (
+                {reasonChoices.map((reason) => (
                   <label
                     key={reason}
                     className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border pr-4 pl-3 ${reasons.includes(reason) ? 'border-role bg-role-soft text-role-text font-bold' : 'border-line-input bg-surface'}`}
@@ -155,6 +158,10 @@ export function RateDialog({
               rows={3}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
+              // The API keeps 500 characters, the reasons and their 、 included
+              maxLength={
+                500 - (reasons.length > 0 ? reasons.join('、').length + 1 : 0)
+              }
               placeholder="這邊可以再補充說明唷。"
               className="bg-surface border-line-input min-h-12 resize-y rounded-md border px-3 py-2.5"
             />
@@ -162,17 +169,7 @@ export function RateDialog({
 
           <p className="bg-page text-ink-muted rounded-md px-4 py-3">
             {saved
-              ? `已送出評價，${new Date(saved.editableUntil).toLocaleString(
-                  'zh-TW',
-                  {
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false,
-                  }
-                )} 前都可以修改；修改期限結束後才會公開。`
+              ? `評價已送出，並在修改期限結束後公開。`
               : `請在 ${new Date(rateDeadline).toLocaleString('zh-TW', {
                   year: 'numeric',
                   month: '2-digit',
@@ -189,12 +186,11 @@ export function RateDialog({
           >
             <button
               type="button"
-              disabled={stars === 0}
-              onClick={() => {
-                onSave({
+              disabled={stars === 0 || busy}
+              onClick={async () => {
+                await onSave({
                   stars,
-                  reasons,
-                  comment,
+                  comment: joinComment(reasons, comment),
                   editableUntil:
                     saved?.editableUntil ??
                     new Date(Date.now() + 7 * 86400000).toISOString(),

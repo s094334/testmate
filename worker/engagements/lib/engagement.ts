@@ -9,16 +9,21 @@ import {
   engagementStatuses,
   engagements,
   ndaSignatures,
+  paymentOrders,
+  paymentOrderStatuses,
   projectDevices,
   projectTestItems,
   projects,
+  ratings,
   tagCategories,
   tags,
   testerProfiles,
   users,
 } from '../../db/schema'
+import { ratingOf, ratingSchema } from '../../ratings/lib/rating'
 import { findTesterCard } from '../../testers/lib/card'
 import { isDisclosed } from './disclosure'
+import { escrowBalance, settled, settlementOf } from './settlement'
 
 // EngagementSummary's next_due_at: the deadline the current status is waiting on.
 // disputeDueAt is the open dispute's, null when there is none
@@ -91,9 +96,7 @@ export const engagementSchema = z.object({
   payment_due_at: z.iso.datetime().nullable(),
   funded_at: z.iso.datetime().nullable(),
   escrow_balance: z.int(),
-  latest_payment: z
-    .object({ status: z.enum(['pending', 'paid', 'failed']) })
-    .nullable(),
+  latest_payment: z.object({ status: z.enum(paymentOrderStatuses) }).nullable(),
   settlement: z
     .object({
       type: z.enum(['full_payout', 'full_refund', 'split']),
@@ -112,16 +115,7 @@ export const engagementSchema = z.object({
   rejection_count: z.int(),
   review_due_at: z.iso.datetime().nullable(),
   rating_due_at: z.iso.datetime().nullable(),
-  my_rating: z
-    .object({
-      id: z.uuid(),
-      engagement_id: z.uuid(),
-      score: z.int(),
-      comment: z.string(),
-      submitted_at: z.iso.datetime(),
-      published_at: z.iso.datetime().nullable(),
-    })
-    .nullable(),
+  my_rating: ratingSchema.nullable(),
   counterpart_rated: z.boolean(),
   created_at: z.iso.datetime(),
   disclosed: z
@@ -147,9 +141,14 @@ export const engagementSchema = z.object({
 const ownerUsers = alias(users, 'owner_users')
 const testerUsers = alias(users, 'tester_users')
 
-// The same for both sides: neither sees anything the other does not.
-// Whether the reader is one of the two is checked by the caller
-export async function findEngagement(db: Db, id: string) {
+// The same for both sides but my_rating and counterpart_rated: neither sees
+// anything the other does not. Whether the reader is one of the two is
+// checked by the caller; with no reader (a payment notice) both are empty
+export async function findEngagement(
+  db: Db,
+  id: string,
+  readerId: string | undefined
+) {
   const [row] = await db
     .select({
       engagement: engagements,
@@ -180,6 +179,18 @@ export async function findEngagement(db: Db, id: string) {
         where ${engagementEvents.engagementId} = ${engagements.id}
           and ${engagementEvents.toStatus} = 'TESTING'
       )`.mapWith(engagementEvents.createdAt),
+      escrowBalance: escrowBalance(),
+      settled: {
+        platformFee: settled('platform_fee'),
+        payout: settled('payout'),
+        refund: settled('refund'),
+      },
+      latestPaymentStatus: sql<(typeof paymentOrderStatuses)[number] | null>`(
+        select ${paymentOrders.status} from ${paymentOrders}
+        where ${paymentOrders.engagementId} = ${engagements.id}
+        order by ${paymentOrders.createdAt} desc
+        limit 1
+      )`,
     })
     .from(engagements)
     .innerJoin(projects, eq(projects.id, engagements.projectId))
@@ -214,6 +225,12 @@ export async function findEngagement(db: Db, id: string) {
     throw new Error(`Tester ${engagement.testerId} has no profile`)
   }
 
+  const bothRatings = await db
+    .select()
+    .from(ratings)
+    .where(eq(ratings.engagementId, engagement.id))
+  const myRating = bothRatings.find((rating) => rating.raterId === readerId)
+
   return {
     id: engagement.id,
     status: engagement.status,
@@ -230,11 +247,11 @@ export async function findEngagement(db: Db, id: string) {
     nda_signed_at: row.ndaSignedAt,
     payment_due_at: engagement.paymentDueAt,
     funded_at: engagement.fundedAt,
-    // 暫時: the ledger does not exist yet, so nothing is held in escrow
-    escrow_balance: 0,
-    // 暫時: payments, ratings and the ledger do not exist yet
-    latest_payment: null,
-    settlement: null,
+    escrow_balance: row.escrowBalance,
+    latest_payment: row.latestPaymentStatus
+      ? { status: row.latestPaymentStatus }
+      : null,
+    settlement: settlementOf(row.settled),
     start_due_at: engagement.startDueAt,
     environment_provided_at: engagement.environmentProvidedAt,
     started_at: row.startedAt,
@@ -247,8 +264,10 @@ export async function findEngagement(db: Db, id: string) {
     rejection_count: engagement.rejectionCount,
     review_due_at: engagement.reviewDueAt,
     rating_due_at: engagement.ratingDueAt,
-    my_rating: null,
-    counterpart_rated: false,
+    my_rating: myRating ? ratingOf(myRating, engagement.ratingDueAt) : null,
+    counterpart_rated:
+      readerId !== undefined &&
+      bothRatings.some((rating) => rating.raterId !== readerId),
     created_at: engagement.createdAt,
     disclosed: isDisclosed(engagement.status)
       ? {

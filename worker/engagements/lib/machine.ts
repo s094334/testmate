@@ -23,6 +23,7 @@ import {
 } from '../../db/schema'
 import { findEngagement } from './engagement'
 import { findParties, sideOf, type Side } from './parties'
+import { settle } from './settlement'
 
 type EngagementStatus = (typeof engagementStatuses)[number]
 type EngagementRow = typeof engagements.$inferSelect
@@ -66,10 +67,12 @@ type Transition = {
     engagement: EngagementRow
   ) => Partial<typeof engagements.$inferInsert>
   // Other rows written in the same batch. Each one has to hold `happened`,
-  // so it is written only when the transition is
+  // so it is written only when the transition is. The escrow balance is as
+  // read before the batch, as the engagement is
   alsoWrite?: (args: {
     db: Db
     engagement: EngagementRow
+    escrowBalance: number
     now: Date
     happened: SQL
   }) => BatchItem<'sqlite'>[]
@@ -100,9 +103,10 @@ export const transitions = {
     ],
     uniqueColumns: [ndaSignatures.engagementId],
   },
-  // For now only from POST /api/engagements/{id}/simulate-payment, which
-  // stands in for 藍新's payment notice. Without the ledger yet, no escrow_in
-  // is written. TODO: write escrow_in in the same batch once there is a ledger
+  // From 藍新's payment notice: worker/payments/notify.ts adds the paid order
+  // and its escrow_in as alsoWrite. Also from the development-only
+  // POST /api/engagements/{id}/simulate-payment, which has no order and
+  // writes no escrow_in
   fund: {
     from: 'PENDING_PAYMENT',
     to: 'FUNDED',
@@ -158,15 +162,14 @@ export const transitions = {
     }),
   },
   // Past review_due_at the deadline job (phase 9, not there yet) approves
-  // it; the owner may still approve first, the outcome is the same.
-  // Without the ledger yet, nothing is paid out: no payout or platform fee
-  // is written, as with fund. TODO: pay out in the same batch (phase 7)
+  // it; the owner may still approve first, the outcome is the same
   approve: {
     from: 'SUBMITTED',
     to: 'COMPLETED',
     by: 'owner',
     notAllowed: '這筆合作目前不能驗收',
     set: (now) => ({ ratingDueAt: new Date(now.getTime() + 7 * day) }),
+    alsoWrite: (args) => settle('full_payout', args),
   },
   // The 1st and 2nd time. The rejection itself and the report back to
   // draft are added by worker/engagements/reject.ts as alsoWrite
@@ -240,15 +243,13 @@ export const transitions = {
     after: { column: 'reportDueAt', notYet: '報告還沒有逾期' },
     set: () => ({ reportOverdueAt: null, deadlineExtended: true }),
   },
-  // Without the ledger yet, nothing is refunded: no refund is written and
-  // settlement stays null, as with approve. TODO: write the full refund in
-  // the same batch once there is a ledger (phase 7)
   refund: {
     from: 'TESTING',
     to: 'REFUNDED',
     by: 'owner',
     notAllowed: '這筆合作目前不能退款',
     after: { column: 'reportDueAt', notYet: '報告還沒有逾期' },
+    alsoWrite: (args) => settle('full_refund', args),
   },
 } satisfies Record<string, Transition>
 
@@ -360,7 +361,7 @@ export async function runTransition(
       : refused(409, 'INVALID_STATE', transition.notAllowed)
   }
 
-  const engagement = await findEngagement(db, id)
+  const engagement = await findEngagement(db, id, userId)
   if (!engagement) throw new Error(`Engagement ${id} disappeared`)
   return { engagement }
 }
@@ -434,6 +435,7 @@ export function transitionWrites(
     ...(transition.alsoWrite?.({
       db,
       engagement: parties.engagement,
+      escrowBalance: parties.escrowBalance,
       now,
       happened,
     }) ?? []),
