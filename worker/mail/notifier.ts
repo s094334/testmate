@@ -11,7 +11,6 @@ import {
   users,
 } from '../db/schema'
 import { findLatestDispute } from '../engagements/lib/dispute'
-import type { Side } from '../engagements/lib/parties'
 import { sendEmail } from './mailer'
 
 // Every notification email, one function each, called by the route once its
@@ -277,7 +276,7 @@ export function notifyApproved(c: MailContext, engagementId: string) {
     await sendEmail(c.env, tester.email, {
       subject: `「${projectName}」驗收通過`,
       recipientName: tester.name,
-      paragraphs: [`測試報告驗收通過，專案已完成，感謝你的參與`, rateBy],
+      paragraphs: [`測試報告驗收通過，專案已完成，感謝你的參與。`, rateBy],
       action: {
         label: '前往評價',
         url: `${site}/tester/engagements/${engagementId}`,
@@ -355,56 +354,6 @@ export function notifyDisputeStarted(
         url: `${site}/tester/engagements/${engagementId}`,
       },
     })
-  })
-}
-
-// To the side that has not just chosen: either they still have to, or both
-// have and the choices differ. The choice itself shows only once both chose
-export function notifyDisputeChosen(
-  c: MailContext,
-  engagementId: string,
-  recipientSide: Side
-) {
-  later(c, 'dispute chosen', async (db, site) => {
-    const { engagement, projectName, owner, tester } = await findContacts(
-      db,
-      engagementId
-    )
-    const dispute = await findOpenDispute(db, engagementId)
-    const recipient = recipientSide === 'owner' ? owner : tester
-    const [mine, theirs] =
-      recipientSide === 'owner'
-        ? [dispute.ownerChoice, dispute.testerChoice]
-        : [dispute.testerChoice, dispute.ownerChoice]
-    const url =
-      recipientSide === 'owner'
-        ? `${site}/owner/projects/${engagement.projectId}`
-        : `${site}/tester/engagements/${engagementId}`
-    const due = timeOf(dispute.disputeDueAt)
-
-    await sendEmail(
-      c.env,
-      recipient.email,
-      mine && theirs
-        ? {
-            subject: `「${projectName}」雙方選擇的爭議處理方式不相同`,
-            recipientName: recipient.name,
-            paragraphs: [
-              `你選擇「${choiceLabels[mine]}」，合作對象選擇「${choiceLabels[theirs]}」。`,
-              `期限 ${due} 到時，扣除平台抽成 ${PLATFORM_FEE_RATE * 100}% 後，剩下的報酬由雙方各拿一半，專案變成「已取消」。`,
-            ],
-            action: { label: '查看專案', url },
-          }
-        : {
-            subject: `「${projectName}」的合作對象已選擇爭議處理方式`,
-            recipientName: recipient.name,
-            paragraphs: [
-              `「${projectName}」的合作對象已經送出爭議處理方式，雙方都選擇之後才看得到對方的選擇。`,
-              `請在 ${due} 前到專案頁選擇，送出後不能更改。${splitRule}`,
-            ],
-            action: { label: '選擇處理方式', url },
-          }
-    )
   })
 }
 

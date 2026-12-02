@@ -4,7 +4,7 @@ import { createDb } from '../db'
 import { disputeChoices, disputes, testReports } from '../db/schema'
 import { requireAuth, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
-import { notifyDisputeChosen, notifyDisputeResolved } from '../mail/notifier'
+import { notifyDisputeResolved } from '../mail/notifier'
 import { disputeOf, disputeSchema, findLatestDispute } from './lib/dispute'
 import { transitions, transitionWrites, type Transition } from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
@@ -173,11 +173,10 @@ export const chooseDispute: RouteHandler<
   }
 
   // Batches run one at a time, so only the later of the two sees both
-  // choices here, and only one request emails the result
+  // choices here, and only one request emails the result. A choice alone
+  // emails no one
   if (choices.ownerChoice === choices.testerChoice) {
     notifyDisputeResolved(c, id, choice)
-  } else {
-    notifyDisputeChosen(c, id, side === 'owner' ? 'tester' : 'owner')
   }
 
   const latest = await findLatestDispute(db, id)
