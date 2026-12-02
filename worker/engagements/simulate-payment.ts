@@ -1,9 +1,8 @@
 // For development only: makes the engagement FUNDED right away, as 藍新's
 // payment notice would, with no payment order and no ledger. 藍新 cannot
 // reach a local machine with its notice, so this is how an engagement gets
-// past 付款 there. Only where SIMULATED_PAYMENT is on (env.dev in
-// wrangler.jsonc, or .dev.vars); anywhere else, the live site included, it
-// answers as if it were not there
+// past 付款 there. Only where .dev.vars turns SIMULATED_PAYMENT on; dev and
+// the live site answer as if it were not there
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { createDb } from '../db'
 import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
@@ -22,7 +21,7 @@ export const simulatePaymentRoute = createRoute({
   responses: {
     200: {
       description:
-        '開發用的模擬付款，只在 SIMULATED_PAYMENT 為 on 的環境（本機、dev）可用。PENDING_PAYMENT → FUNDED；funded_at 為現在，start_due_at 為 7 天後；沒有付款單與帳本',
+        '開發用的模擬付款，只在 SIMULATED_PAYMENT 為 on 的環境（本機）可用。PENDING_PAYMENT → FUNDED；funded_at 為現在，start_due_at 為 7 天後；沒有付款單與帳本',
       content: {
         'application/json': {
           schema: z.object({ data: engagementSchema, error: z.null() }),

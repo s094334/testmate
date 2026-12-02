@@ -56,11 +56,6 @@
           "bucket_name": "testmate-attachments-dev",
         },
       ],
-      // Not inherited, and on purpose not at the top level: the live site
-      // has no SIMULATED_PAYMENT, so simulate-payment is off there
-      "vars": {
-        "SIMULATED_PAYMENT": "on",
-      },
       "routes": [
         {
           "pattern": "dev-testmate.xin-ping.com",

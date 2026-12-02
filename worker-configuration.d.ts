@@ -16,7 +16,6 @@ declare namespace Cloudflare {
 	interface DevEnv {
 		ATTACHMENTS: R2Bucket;
 		DB: D1Database;
-		SIMULATED_PAYMENT: "on";
 		NEWEBPAY_MERCHANT_ID: string;
 		NEWEBPAY_HASH_KEY: string;
 		NEWEBPAY_HASH_IV: string;

@@ -2,5 +2,5 @@
 NEWEBPAY_MERCHANT_ID=
 NEWEBPAY_HASH_KEY=
 NEWEBPAY_HASH_IV=
-# Turns on simulate-payment, which funds an engagement without 藍新: its payment notice cannot reach a local machine. Never set on the live site
+# Turns on simulate-payment, which funds an engagement without 藍新: its payment notice cannot reach a local machine. Only for a local machine: dev and the live site do not have it
 SIMULATED_PAYMENT=on
