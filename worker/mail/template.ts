@@ -51,12 +51,12 @@ ${content.paragraphs.map((paragraph) => `<p style="margin:0 0 16px;">${escapeHtm
 ${content.quote ? `<div style="margin:0 0 16px;padding:16px;background-color:#eeeeea;border-radius:8px;white-space:pre-wrap;">${escapeHtml(content.quote)}</div>` : ''}
 ${
   content.action
-    ? `<table cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 16px;"><tr><td style="background-color:#1e1e1c;border-radius:9999px;"><a href="${escapeHtml(content.action.url)}" style="display:inline-block;padding:12px 32px;color:#ffffff;font-weight:700;text-decoration:none;">${escapeHtml(content.action.label)}</a></td></tr></table>
-<p style="margin:0;font-size:14px;color:#5f5e5a;">按鈕沒有反應時，請複製這個網址到瀏覽器開啟：<br><a href="${escapeHtml(content.action.url)}" style="color:#5f5e5a;word-break:break-all;">${escapeHtml(content.action.url)}</a></p>`
+    ? `<table align="center" cellpadding="0" cellspacing="0" border="0" style="margin:8px auto 16px;"><tr><td style="background-color:#1e1e1c;border-radius:9999px;"><a href="${escapeHtml(content.action.url)}" style="display:inline-block;padding:12px 32px;color:#ffffff;font-weight:700;text-decoration:none;">${escapeHtml(content.action.label)}</a></td></tr></table>
+<p style="margin:0;font-size:14px;color:#5f5e5a;text-align:center;">按鈕沒有反應時，請點<a href="${escapeHtml(content.action.url)}" style="color:#5f5e5a;">這個連結</a>開啟。</p>`
     : ''
 }
 </td></tr>
-<tr><td colspan="2" style="padding:16px 32px 24px;border-top:1px solid #e2e2dd;font-size:14px;color:#5f5e5a;">這封信由系統自動寄出，請不要直接回覆。<br>© 2026 TestMate 測試咖</td></tr>
+<tr><td colspan="2" align="center" style="padding:16px 32px 24px;border-top:1px solid #e2e2dd;font-size:14px;color:#5f5e5a;text-align:center;">這封信由系統自動寄出，請不要直接回覆。<br>© 2026 TestMate 測試咖</td></tr>
 </table>
 </td></tr>
 </table>
