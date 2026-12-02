@@ -30,7 +30,7 @@ type EngagementRow = typeof engagements.$inferSelect
 
 const day = 24 * 60 * 60 * 1000
 
-type Transition = {
+export type Transition = {
   from: EngagementStatus
   to: EngagementStatus
   // 'system' for a change no user asks for, such as a payment notice.
@@ -207,22 +207,22 @@ export const transitions = {
       reportDueAt: new Date(now.getTime() + project.reportDays * day),
     }),
   },
-  // Without the ledger yet, nothing is paid out, as with approve.
-  // TODO: full_payout in the same batch (phase 7)
+  // Paid out as with approve
   disputeComplete: {
     from: 'DISPUTED',
     to: 'COMPLETED',
     by: 'either',
     notAllowed: '這筆合作目前不在爭議處理中',
     set: (now) => ({ ratingDueAt: new Date(now.getTime() + 7 * day) }),
+    alsoWrite: (args) => settle('full_payout', args),
   },
-  // Without the ledger yet, nothing is refunded, as with refund.
-  // TODO: full_refund in the same batch (phase 7)
+  // Refunded as with refund
   disputeTerminate: {
     from: 'DISPUTED',
     to: 'REFUNDED',
     by: 'either',
     notAllowed: '這筆合作目前不在爭議處理中',
+    alsoWrite: (args) => settle('full_refund', args),
   },
   // API.md 38 and 39 ask for report_overdue_at, which the deadline job
   // (phase 9, not there yet) sets a few minutes after report_due_at. Until

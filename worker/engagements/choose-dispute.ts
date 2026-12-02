@@ -5,7 +5,7 @@ import { disputeChoices, disputes, testReports } from '../db/schema'
 import { requireAuth, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { disputeOf, disputeSchema, findLatestDispute } from './lib/dispute'
-import { transitions, transitionWrites } from './lib/machine'
+import { transitions, transitionWrites, type Transition } from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
 
 export const chooseDisputeRoute = createRoute({
@@ -33,7 +33,7 @@ export const chooseDisputeRoute = createRoute({
   responses: {
     201: {
       description:
-        '送出成功。雙方選擇相同時同時轉換：continue → TESTING（report_due_at 重算、報告回到草稿），complete → COMPLETED，terminate → REFUNDED；不同時狀態不變',
+        '送出成功。雙方選擇相同時同時轉換：continue → TESTING（report_due_at 重算、報告回到草稿），complete → COMPLETED（撥款給測試人員並扣平台費，同驗收），terminate → REFUNDED（全額退給負責人，同退款）；不同時狀態不變',
       content: {
         'application/json': {
           schema: z.object({ data: disputeSchema, error: z.null() }),
@@ -95,7 +95,7 @@ export const chooseDispute: RouteHandler<
   const myChoice =
     side === 'owner' ? disputes.ownerChoice : disputes.testerChoice
   const now = new Date()
-  const transition = {
+  const transition: Transition = {
     continue: transitions.disputeContinue,
     complete: transitions.disputeComplete,
     terminate: transitions.disputeTerminate,
@@ -122,19 +122,21 @@ export const chooseDispute: RouteHandler<
       db,
       {
         ...transition,
-        alsoWrite: ({ db, now, happened }) => [
+        // On top of the transition's own: complete and terminate settle
+        alsoWrite: (args) => [
           db
             .update(disputes)
-            .set({ resolvedAt: now, result: choice })
-            .where(and(eq(disputes.id, dispute.id), happened)),
+            .set({ resolvedAt: args.now, result: choice })
+            .where(and(eq(disputes.id, dispute.id), args.happened)),
           ...(choice === 'continue'
             ? [
                 db
                   .update(testReports)
-                  .set({ status: 'draft', updatedAt: now })
-                  .where(and(eq(testReports.engagementId, id), happened)),
+                  .set({ status: 'draft', updatedAt: args.now })
+                  .where(and(eq(testReports.engagementId, id), args.happened)),
               ]
             : []),
+          ...(transition.alsoWrite?.(args) ?? []),
         ],
       },
       {
