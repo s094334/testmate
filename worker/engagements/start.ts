@@ -4,6 +4,7 @@ import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { engagementSchema } from './lib/engagement'
 import { runTransition, transitions } from './lib/machine'
+import { notifyStarted } from '../mail/notifier'
 
 export const startRoute = createRoute({
   method: 'post',
@@ -50,7 +51,7 @@ export const start: RouteHandler<typeof startRoute, AuthEnv> = async (c) => {
     return fail(c, status, code, message)
   }
 
-  // TODO: email the owner that testing has started (phase 4 notifier); there is no mailer yet
+  notifyStarted(c, id)
 
   return ok(c, result.engagement)
 }

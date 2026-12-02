@@ -4,6 +4,7 @@ import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { engagementSchema } from './lib/engagement'
 import { runTransition, transitions } from './lib/machine'
+import { notifyApproved } from '../mail/notifier'
 
 export const approveRoute = createRoute({
   method: 'post',
@@ -49,7 +50,7 @@ export const approve: RouteHandler<typeof approveRoute, AuthEnv> = async (
     return fail(c, status, code, message)
   }
 
-  // TODO: email both sides to rate each other (phase 4 notifier); there is no mailer yet
+  notifyApproved(c, id)
 
   return ok(c, result.engagement)
 }

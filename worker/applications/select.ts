@@ -8,6 +8,7 @@ import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { recruitmentStatusOf } from '../projects/lib/project'
 import { taiwanToday } from '../projects/lib/today'
+import { notifySelected } from '../mail/notifier'
 
 export const selectApplicationRoute = createRoute({
   method: 'post',
@@ -185,8 +186,6 @@ export const selectApplication: RouteHandler<
   }
 
   // TODO: expire the project's pending invitation; there is no invitations table yet (phase 8)
-  // TODO: email the tester to sign the NDA within 7 days (phase 4 notifier); there is no mailer yet
-
   const engagement = await findEngagement(db, engagementId, user.id)
 
   // Nothing was written: something changed after the checks above
@@ -200,6 +199,8 @@ export const selectApplication: RouteHandler<
       latestConflict ? latestConflict.message : '這位應徵者已經不能選定'
     )
   }
+
+  notifySelected(c, engagementId)
 
   return ok(c, engagement, 201)
 }

@@ -5,6 +5,7 @@ import { findParties, sideOf } from '../engagements/lib/parties'
 import { requireAuth, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { ratingBody, ratingOf, ratingSchema } from './lib/rating'
+import { notifyRated } from '../mail/notifier'
 
 export const createRatingRoute = createRoute({
   method: 'post',
@@ -97,8 +98,7 @@ export const createRating: RouteHandler<
     return fail(c, 409, 'ALREADY_RATED', '這筆合作已經評價過')
   }
 
-  // TODO: tell the other side they were rated (phase 7 notifier); there is
-  // no mailer yet
+  notifyRated(c, engagement.id, side === 'owner' ? 'tester' : 'owner')
 
   return ok(c, ratingOf(rating, engagement.ratingDueAt, now), 201)
 }

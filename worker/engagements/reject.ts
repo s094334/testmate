@@ -8,6 +8,7 @@ import { engagementSchema } from './lib/engagement'
 import { conflictOf, runTransition, transitions } from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
 import { stopUnless } from './lib/report'
+import { notifyRejected } from '../mail/notifier'
 
 const rejectBody = z.object({
   reason: z
@@ -143,8 +144,7 @@ export const reject: RouteHandler<typeof rejectRoute, AuthEnv> = async (c) => {
       return fail(c, status, code, message)
     }
 
-    // TODO: email the tester with the reason in full (phase 4 notifier);
-    // there is no mailer yet
+    notifyRejected(c, id, reason)
 
     return ok(c, result.engagement)
   } catch (err) {

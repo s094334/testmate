@@ -4,6 +4,7 @@
 interface __BaseEnv_Env {
 	DB: D1Database;
 	ATTACHMENTS: R2Bucket;
+	EMAIL: SendEmail;
 	DATABASE_URL: string;
 	DATABASE_URL_UNPOOLED: string;
 	NEON_BRANCH: string;
@@ -17,6 +18,7 @@ declare namespace Cloudflare {
 	interface DevEnv {
 		DB: D1Database;
 		ATTACHMENTS: R2Bucket;
+		EMAIL: SendEmail;
 		DATABASE_URL: string;
 		DATABASE_URL_UNPOOLED: string;
 		NEON_BRANCH: string;

@@ -3,7 +3,7 @@
 // ignore <style> and CSS variables, so the colours from src/theme.css are
 // written inline, and the layout is tables.
 
-type EmailContent = {
+export type EmailContent = {
   subject: string
   // 王小明, 好買股份有限公司, ...; left out when the email is not to one person
   recipientName?: string
