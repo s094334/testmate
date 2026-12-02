@@ -75,7 +75,7 @@ export function useCreatePayment(id: string) {
 
 // For development only: makes the engagement FUNDED at once, standing in for
 // the payment page and 藍新's notice, which cannot reach a local machine.
-// The API answers 404 on the live site. Refetches as useSignNda does
+// The API answers 404 on dev and the live site. Refetches as useSignNda does
 export function useSimulatePayment(id: string) {
   const queryClient = useQueryClient()
 

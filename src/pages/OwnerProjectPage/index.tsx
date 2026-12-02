@@ -367,15 +367,15 @@ function EngagementProgress({
           (latest) => latest?.status === 'PENDING_PAYMENT'
         )
       }
-      // Only shows the button: the API itself is off on the live site
+      // Only shows the button: the API itself is off on dev and the live site
       onSimulatePay={
-        location.hostname === 'testmate.xin-ping.com'
-          ? undefined
-          : () =>
+        import.meta.env.DEV
+          ? () =>
               send(
                 () => simulatePayment.mutateAsync(),
                 (latest) => latest?.status === 'PENDING_PAYMENT'
               )
+          : undefined
       }
       onProvideEnvironment={() =>
         send(

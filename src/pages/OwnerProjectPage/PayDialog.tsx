@@ -29,7 +29,7 @@ export function PayDialog({
   reward: number
   busy?: boolean
   onPay: () => Promise<void>
-  // Not in the design: a development tool, off the live site
+  // Not in the design: a development tool, only on a local machine
   onSimulatePay?: () => Promise<void>
 }) {
   return (
