@@ -245,7 +245,9 @@ export const joinedProjectDetails: Record<
     submittedAt?: string
     paidAt?: string
     // A real engagement only, from the ledger once 驗收通過 has paid out
-    settlement?: { payout: number }
+    settlement?: { platformFee: number; payout: number; settledAt: string }
+    // 收益明細's 收款人: tester_contact for a real engagement
+    payeeName?: string
   }
 > = {
   p1: {
@@ -320,6 +322,12 @@ export const joinedProjectDetails: Record<
     successCriteria: '從安裝到領取禮包全程不閃退。\n記下每一步花費的時間。',
     rateDeadline: '2026-11-27T23:59:00+08:00',
     paidAt: '2026/11/20',
+    settlement: {
+      platformFee: 150,
+      payout: 850,
+      settledAt: '2026-11-20T14:32:00+08:00',
+    },
+    payeeName: '哇哩勒',
   },
   p7: {
     rating: 4.4,
