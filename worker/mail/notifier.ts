@@ -32,8 +32,13 @@ function later(
   deliver: (db: Db, site: string) => Promise<void>
 ) {
   c.executionCtx.waitUntil(
+    // Workers Logs keeps only an Error's message and stack, so Email
+    // Service's `code` is logged on its own
     deliver(createDb(c.env), new URL(c.req.url).origin).catch((err) =>
-      console.error(`Email "${notice}" failed`, err)
+      console.error(`Email "${notice}" failed`, {
+        message: err.message,
+        code: err.code,
+      })
     )
   )
 }
