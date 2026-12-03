@@ -4,6 +4,7 @@ import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { engagementSchema } from './lib/engagement'
 import { runTransition, transitions } from './lib/machine'
+import { notifyRefunded } from '../mail/notifier'
 
 export const refundRoute = createRoute({
   method: 'post',
@@ -50,8 +51,7 @@ export const refund: RouteHandler<typeof refundRoute, AuthEnv> = async (c) => {
     return fail(c, status, code, message)
   }
 
-  // TODO: email the tester that the engagement was refunded (phase 4
-  // notifier); there is no mailer yet
+  notifyRefunded(c, id)
 
   return ok(c, result.engagement)
 }

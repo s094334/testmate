@@ -4,6 +4,7 @@ import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { engagementSchema } from './lib/engagement'
 import { runTransition, transitions } from './lib/machine'
+import { notifyEnvironmentProvided } from '../mail/notifier'
 
 export const provideEnvironmentRoute = createRoute({
   method: 'post',
@@ -52,7 +53,7 @@ export const provideEnvironment: RouteHandler<
     return fail(c, status, code, message)
   }
 
-  // TODO: email the tester that the environment is on its way (phase 4 notifier); there is no mailer yet
+  notifyEnvironmentProvided(c, id)
 
   return ok(c, result.engagement)
 }

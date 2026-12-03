@@ -4,6 +4,7 @@ import { createDb, insertWhere, saveTogether, type Db } from '../db'
 import { ledgerEntries, paymentOrders } from '../db/schema'
 import { runTransition, transitions } from '../engagements/lib/machine'
 import { fail, ok } from '../http/response'
+import { notifyFunded } from '../mail/notifier'
 import { formOf, readNotice } from './lib/notice'
 
 export const paymentNoticeRoute = createRoute({
@@ -66,7 +67,9 @@ export const paymentNotice: RouteHandler<
   // failure came after the success
   if (order.status !== 'paid') {
     if (notice.paid) {
-      await pay(db, order, notice.tradeNo)
+      if (await pay(db, order, notice.tradeNo)) {
+        notifyFunded(c, order.engagementId)
+      }
     } else if (order.status === 'pending') {
       await markFailed(db, order.id)
     }
@@ -77,7 +80,7 @@ export const paymentNotice: RouteHandler<
 
 // fund, with the order paid and its escrow_in in the same batch, written only
 // if the transition is. When the engagement cannot be funded, as checked or
-// by the time the batch runs, the payment is late instead
+// by the time the batch runs, the payment is late instead. Whether it funded
 async function pay(db: Db, order: PaymentOrder, tradeNo: string) {
   const result = await runTransition(
     db,
@@ -116,17 +119,14 @@ async function pay(db: Db, order: PaymentOrder, tradeNo: string) {
     order.engagementId
   )
 
-  if (!('error' in result)) {
-    // TODO: email both sides that the payment is in (phase 4 notifier);
-    // there is no mailer yet
-    return
-  }
+  if (!('error' in result)) return true
   // The money was taken all the same, so it is kept and refunded rather than
   // answered with an error NewebPay would only send again to the same state
   if (result.error.status !== 409) {
     throw new Error(`Payment order ${order.id}: ${result.error.code}`)
   }
   await recordLatePayment(db, order, tradeNo)
+  return false
 }
 
 // API.md 46 遲到的付款, which takes in PENDING_PAYMENT past payment_due_at

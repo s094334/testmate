@@ -15,6 +15,7 @@ import {
   recruitmentStatusOf,
 } from '../projects/lib/project'
 import { applicationSchema } from './lib/application'
+import { notifyApplied } from '../mail/notifier'
 
 export const createApplicationRoute = createRoute({
   method: 'post',
@@ -122,7 +123,7 @@ export const createApplication: RouteHandler<
     throw err
   }
 
-  // TODO: email the owner that someone applied (phase 4 notifier); there is no mailer yet
+  notifyApplied(c, projectId)
 
   const detail = await findProject(db, projectId, user)
   if (!detail) {

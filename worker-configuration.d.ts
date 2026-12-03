@@ -4,6 +4,7 @@
 interface __BaseEnv_Env {
 	ATTACHMENTS: R2Bucket;
 	DB: D1Database;
+	EMAIL: SendEmail;
 	SIMULATED_PAYMENT?: "on";
 	NEWEBPAY_MERCHANT_ID: string;
 	NEWEBPAY_HASH_KEY: string;
@@ -16,6 +17,7 @@ declare namespace Cloudflare {
 	interface DevEnv {
 		ATTACHMENTS: R2Bucket;
 		DB: D1Database;
+		EMAIL: SendEmail;
 		NEWEBPAY_MERCHANT_ID: string;
 		NEWEBPAY_HASH_KEY: string;
 		NEWEBPAY_HASH_IV: string;

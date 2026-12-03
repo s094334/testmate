@@ -14,6 +14,7 @@ import { engagementSchema } from './lib/engagement'
 import { conflictOf, runTransition, transitions } from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
 import { contentOf, stopUnless, type ReportContent } from './lib/report'
+import { notifyReportSubmitted } from '../mail/notifier'
 
 export const submitReportRoute = createRoute({
   method: 'post',
@@ -227,7 +228,7 @@ export const submitReport: RouteHandler<
       return fail(c, status, code, message)
     }
 
-    // TODO: email the owner that the report is in (phase 4 notifier); there is no mailer yet
+    notifyReportSubmitted(c, id)
 
     return ok(c, result.engagement)
   } catch (err) {

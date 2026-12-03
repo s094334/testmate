@@ -4,6 +4,7 @@ import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
 import { engagementSchema } from './lib/engagement'
 import { runTransition, transitions } from './lib/machine'
+import { notifyNdaSigned } from '../mail/notifier'
 
 export const signNdaRoute = createRoute({
   method: 'post',
@@ -51,7 +52,7 @@ export const signNda: RouteHandler<typeof signNdaRoute, AuthEnv> = async (
     return fail(c, status, code, message)
   }
 
-  // TODO: email the owner to pay within 3 days (phase 4 notifier); there is no mailer yet
+  notifyNdaSigned(c, id)
 
   return ok(c, result.engagement)
 }
