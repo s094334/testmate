@@ -24,7 +24,7 @@ export function TesterHeader() {
     >
       <nav className="max-w-page tablet:gap-3 tablet:px-6 tablet:py-3 tablet:min-h-17 mx-auto flex min-h-15 items-center justify-between gap-2 py-2 pr-2 pl-4">
         <div className="flex min-w-0 items-center gap-8">
-          <Link to="/tester" className="flex min-w-0 items-center">
+          <Link to="/" className="flex min-w-0 items-center">
             <img
               src={logo}
               alt="TestMate 測試咖"
@@ -36,7 +36,7 @@ export function TesterHeader() {
             to="/tester"
             className={`tablet:block hidden py-2 ${pathname === '/tester' ? 'font-bold shadow-[inset_0_-2px_0_var(--color-role)]' : 'hover:shadow-[inset_0_-2px_0_var(--color-tester)]'}`}
           >
-            首頁
+            專案列表
           </Link>
           <Link
             to="/tester/profile"
@@ -75,7 +75,7 @@ export function TesterHeader() {
               <span
                 className={`py-2 ${pathname === '/tester' ? 'font-bold shadow-[inset_0_-2px_0_var(--color-role)]' : ''}`}
               >
-                首頁
+                專案列表
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem

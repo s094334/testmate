@@ -21,7 +21,7 @@ export function OwnerHeader() {
     <header className="bg-surface border-line sticky top-0 z-3 border-b">
       <nav className="max-w-page tablet:gap-3 tablet:px-6 tablet:py-3 tablet:min-h-17 mx-auto flex min-h-15 items-center justify-between gap-2 py-2 pr-2 pl-4">
         <div className="flex min-w-0 items-center gap-8">
-          <Link to="/owner" className="flex min-w-0 items-center">
+          <Link to="/" className="flex min-w-0 items-center">
             <img
               src={logo}
               alt="TestMate 測試咖"
@@ -33,7 +33,7 @@ export function OwnerHeader() {
             to="/owner"
             className={`tablet:block hidden py-2 ${pathname === '/owner' ? 'font-bold shadow-[inset_0_-2px_0_var(--color-role)]' : 'hover:shadow-[inset_0_-2px_0_var(--color-owner)]'}`}
           >
-            首頁
+            專案列表
           </Link>
           <Link
             to="/owner/company"
@@ -64,7 +64,7 @@ export function OwnerHeader() {
               <span
                 className={`py-2 ${pathname === '/owner' ? 'font-bold shadow-[inset_0_-2px_0_var(--color-role)]' : ''}`}
               >
-                首頁
+                專案列表
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem
