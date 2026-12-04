@@ -49,20 +49,15 @@ export function ProjectsSection() {
           </p>
         )}
         <div className="tablet:grid tablet:grid-cols-[repeat(auto-fit,minmax(300px,1fr))] tablet:gap-6 tablet:overflow-visible tablet:px-0 tablet:pb-0 flex scroll-px-4 snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 empty:hidden">
-          {projects?.map((project, index) => (
+          {projects?.map((project) => (
             <article
               key={project.id}
               className="bg-surface border-ink tablet:flex-auto flex flex-[0_0_296px] snap-start flex-col gap-4 rounded-md border p-6"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-num text-ink-subtle font-semibold tracking-[1px]">
-                  #{String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="bg-platform-soft text-platform-strong inline-flex items-center gap-1 rounded-[4px] px-3 py-0.5 font-bold">
-                  <MinusCircleIcon />
-                  招募中
-                </span>
-              </div>
+              <span className="bg-platform-soft text-platform-strong inline-flex items-center gap-1 self-start rounded-[4px] px-3 py-0.5 font-bold">
+                <MinusCircleIcon />
+                招募中
+              </span>
               <div className="flex flex-col gap-2">
                 <h3
                   title={project.name}
