@@ -33,23 +33,37 @@ export function settled(type: 'payout' | 'platform_fee' | 'refund') {
   )`.mapWith(Number)
 }
 
+// For a select from engagements: when settle wrote its entries, which all
+// share one time. null until it has
+export function settledAt() {
+  return sql<Date | null>`(
+    select max(${ledgerEntries.createdAt})
+    from ${ledgerEntries}
+    where ${ledgerEntries.engagementId} = ${engagements.id}
+      and ${ledgerEntries.type} in ('payout', 'platform_fee', 'refund')
+      and ${ledgerEntries.paymentOrderId} is null
+  )`.mapWith(ledgerEntries.createdAt)
+}
+
 // split, both a payout and a refund, comes with disputes (phase 10)
-export function settlementOf(amounts: {
+export function settlementOf(settled: {
   platformFee: number
   payout: number
   refund: number
+  settledAt: Date | null
 }) {
-  if (!amounts.payout && !amounts.refund) return null
+  if (!settled.settledAt) return null
   return {
     type:
-      amounts.payout && amounts.refund
+      settled.payout && settled.refund
         ? ('split' as const)
-        : amounts.payout
+        : settled.payout
           ? ('full_payout' as const)
           : ('full_refund' as const),
-    platform_fee: amounts.platformFee,
-    payout: amounts.payout,
-    refund: amounts.refund,
+    platform_fee: settled.platformFee,
+    payout: settled.payout,
+    refund: settled.refund,
+    settled_at: settled.settledAt,
   }
 }
 

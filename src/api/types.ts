@@ -266,6 +266,7 @@ export type Engagement = {
     platform_fee: number
     payout: number
     refund: number
+    settled_at: string // 結算寫進帳本的時間，也就是撥款或退款的時間
   } | null
   start_due_at: string | null
   environment_provided_at: string | null
