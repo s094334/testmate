@@ -9,7 +9,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { tester } from '@/data/tester'
+import type { Payout } from '@/data/tester'
 import { PLATFORM_FEE_RATE } from '../../../shared/platform-fee'
 
 export function PayoutDialog({
@@ -18,6 +18,7 @@ export function PayoutDialog({
   projectName,
   company,
   payeeName,
+  payoutAccount,
   settlement,
 }: {
   open: boolean
@@ -25,6 +26,7 @@ export function PayoutDialog({
   projectName: string
   company: string
   payeeName: string
+  payoutAccount?: Payout
   settlement: { platformFee: number; payout: number; settledAt: string }
 }) {
   return (
@@ -55,7 +57,7 @@ export function PayoutDialog({
 
               <dl className="flex flex-col gap-1.5">
                 <div className="tablet:grid-cols-[104px_minmax(0,1fr)] grid grid-cols-[88px_minmax(0,1fr)] gap-3">
-                  <dt className="text-ink-subtle">撥款時間</dt>
+                  <dt className="text-ink-subtle">結算時間</dt>
                   <dd className="wrap-anywhere">
                     {new Date(settlement.settledAt).toLocaleString('zh-TW', {
                       timeZone: 'Asia/Taipei',
@@ -80,14 +82,12 @@ export function PayoutDialog({
                   <dt className="text-ink-subtle">收款人</dt>
                   <dd className="wrap-anywhere">{payeeName}</dd>
                 </div>
-                {/* 暫時: the payout account API is P1, so this is the mock
-                    profile's account, as 請先設定收款帳戶 is */}
-                {tester.payout && (
+                {payoutAccount && (
                   <div className="tablet:grid-cols-[104px_minmax(0,1fr)] grid grid-cols-[88px_minmax(0,1fr)] gap-3">
                     <dt className="text-ink-subtle">收款帳戶</dt>
                     <dd className="wrap-anywhere">
-                      {tester.payout.bankCode} ****
-                      {tester.payout.accountNumber.slice(-4)}
+                      {payoutAccount.bankCode} ****
+                      {payoutAccount.accountNumber.slice(-4)}
                     </dd>
                   </div>
                 )}
@@ -117,14 +117,11 @@ export function PayoutDialog({
 
               <div className="border-ink border-t-[3px] border-double" />
 
-              <div className="relative flex flex-col gap-0.5 pt-1">
+              <div className="flex flex-col gap-0.5 pt-1">
                 <span className="font-bold">撥款金額</span>
                 <b className="text-role text-[32px] leading-[1.3] whitespace-nowrap tabular-nums">
                   NT$ {settlement.payout.toLocaleString('zh-TW')}
                 </b>
-                <span className="border-role text-role bg-role-soft/60 absolute -top-2 right-0 inline-flex -rotate-8 rounded-[6px] border-2 px-3 py-0.5 text-[18px] font-bold tracking-[2px]">
-                  已撥款
-                </span>
               </div>
             </div>
             <ReceiptEdge />

@@ -248,6 +248,8 @@ export const joinedProjectDetails: Record<
     settlement?: { platformFee: number; payout: number; settledAt: string }
     // 收益明細's 收款人: tester_contact for a real engagement
     payeeName?: string
+    // 收益明細's 收款帳戶: mock projects only, as the payout account API is P1
+    payoutAccount?: Payout
   }
 > = {
   p1: {
@@ -328,6 +330,7 @@ export const joinedProjectDetails: Record<
       settledAt: '2026-11-20T14:32:00+08:00',
     },
     payeeName: '哇哩勒',
+    payoutAccount: tester.payout ?? undefined,
   },
   p7: {
     rating: 4.4,

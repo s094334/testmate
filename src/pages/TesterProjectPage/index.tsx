@@ -432,6 +432,7 @@ function ProjectPage({
           projectName={project.name}
           company={project.owner}
           payeeName={detail.payeeName}
+          payoutAccount={detail.payoutAccount}
           settlement={detail.settlement}
         />
       )}

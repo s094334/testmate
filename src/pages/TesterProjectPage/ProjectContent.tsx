@@ -12,15 +12,12 @@ export function ProjectContent({
   detail: (typeof joinedProjectDetails)[string]
   onOpenPayoutDialog: () => void
 }) {
-  // 收益明細 takes the place of 收益 once the reward is paid out
-  const paidOut = project.status === 'COMPLETED' && !!detail.settlement
-
   return (
     <article className="bg-surface border-ink tablet:p-8 flex flex-col gap-8 rounded-md border px-4 py-5">
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-section-title">簡介</h2>
-          {paidOut && (
+          {project.status === 'COMPLETED' && detail.settlement && (
             <button
               type="button"
               onClick={onOpenPayoutDialog}
@@ -79,21 +76,17 @@ export function ProjectContent({
         </dl>
       </section>
 
-      {!paidOut && (
-        <section className="flex flex-col gap-2">
-          <div className="flex items-center gap-1">
-            <h2 className="text-section-title">收益</h2>
-            <InfoPopover label="收益說明">
-              開工前由平台代管，驗收通過後撥款
-            </InfoPopover>
-          </div>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-role text-[18px] font-bold">
-              {detail.pay}
-            </span>
-          </div>
-        </section>
-      )}
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center gap-1">
+          <h2 className="text-section-title">收益</h2>
+          <InfoPopover label="收益說明">
+            開工前由平台代管，驗收通過後撥款
+          </InfoPopover>
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="text-role text-[18px] font-bold">{detail.pay}</span>
+        </div>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-section-title">聯絡方式</h2>
