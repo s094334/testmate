@@ -1,14 +1,19 @@
 import { Link } from 'react-router'
+import { useSession } from '@/api/session'
 import { OwnerIllustration } from '@/components/illustrations/OwnerIllustration'
 import { TesterIllustration } from '@/components/illustrations/TesterIllustration'
 
 export function IdentitySection() {
+  const { data: user } = useSession()
+  // Both cards sign a visitor up; a logged-in person goes to their own 專案列表
+  const to = user ? `/${user.role}` : '/signup'
+
   return (
     <div className="bg-[linear-gradient(to_bottom,transparent_200px,var(--color-home-teal)_200px)]">
       <section className="max-w-page tablet:grid tablet:grid-cols-2 tablet:gap-6 tablet:px-6 tablet:pb-24 mx-auto flex flex-col gap-4 px-4 pb-16">
         <Link
-          to="/signup"
-          className="identity-card bg-surface border-ink hover:shadow-hover tablet:gap-4 tablet:p-8 flex flex-col items-center gap-3 rounded-md border px-4 py-6 text-center transition-[translate,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-1 active:shadow-none motion-safe:active:-translate-y-0.5"
+          to={to}
+          className="group/identity identity-card bg-surface border-ink hover:shadow-hover tablet:gap-4 tablet:p-8 flex flex-col items-center gap-3 rounded-md border px-4 py-6 text-center transition-[translate,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-1 active:shadow-none motion-safe:active:-translate-y-0.5"
         >
           <OwnerIllustration className="tablet:w-60 w-50" />
           <p className="text-subheading tablet:text-heading">
@@ -24,8 +29,8 @@ export function IdentitySection() {
           </span>
         </Link>
         <Link
-          to="/signup"
-          className="identity-card bg-surface border-ink hover:shadow-hover tablet:gap-4 tablet:p-8 flex flex-col items-center gap-3 rounded-md border px-4 py-6 text-center transition-[translate,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-1 active:shadow-none motion-safe:active:-translate-y-0.5"
+          to={to}
+          className="group/identity identity-card bg-surface border-ink hover:shadow-hover tablet:gap-4 tablet:p-8 flex flex-col items-center gap-3 rounded-md border px-4 py-6 text-center transition-[translate,box-shadow] duration-200 ease-out motion-safe:hover:-translate-y-1 active:shadow-none motion-safe:active:-translate-y-0.5"
         >
           <TesterIllustration className="tablet:w-60 w-50" />
           <p className="text-subheading tablet:text-heading">
