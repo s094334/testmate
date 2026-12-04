@@ -23,7 +23,7 @@ import {
 import { ratingOf, ratingSchema } from '../../ratings/lib/rating'
 import { findTesterCard } from '../../testers/lib/card'
 import { isDisclosed } from './disclosure'
-import { escrowBalance, settled, settlementOf } from './settlement'
+import { escrowBalance, settled, settledAt, settlementOf } from './settlement'
 
 // EngagementSummary's next_due_at: the deadline the current status is waiting on.
 // disputeDueAt is the open dispute's, null when there is none
@@ -103,6 +103,7 @@ export const engagementSchema = z.object({
       platform_fee: z.int(),
       payout: z.int(),
       refund: z.int(),
+      settled_at: z.iso.datetime(),
     })
     .nullable(),
   start_due_at: z.iso.datetime().nullable(),
@@ -184,6 +185,7 @@ export async function findEngagement(
         platformFee: settled('platform_fee'),
         payout: settled('payout'),
         refund: settled('refund'),
+        settledAt: settledAt(),
       },
       latestPaymentStatus: sql<(typeof paymentOrderStatuses)[number] | null>`(
         select ${paymentOrders.status} from ${paymentOrders}

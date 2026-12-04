@@ -24,6 +24,7 @@ import {
 } from '@/data/tester'
 import { DisputeDialog } from './DisputeDialog'
 import { MobileActionBar } from './MobileActionBar'
+import { PayoutDialog } from './PayoutDialog'
 import { ProjectContent } from './ProjectContent'
 import { RateDialog, type Rating } from './RateDialog'
 import { ReceivedEnvDialog } from './ReceivedEnvDialog'
@@ -243,8 +244,13 @@ function mockShapeOf(
       disputeDeadline: dispute?.dispute_due_at,
       settlement:
         engagement.settlement?.type === 'full_payout'
-          ? { payout: engagement.settlement.payout }
+          ? {
+              platformFee: engagement.settlement.platform_fee,
+              payout: engagement.settlement.payout,
+              settledAt: engagement.settlement.settled_at,
+            }
           : undefined,
+      payeeName: engagement.disclosed?.tester_contact.real_name,
     },
   }
 }
@@ -282,6 +288,7 @@ function ProjectPage({
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
   const [rateDialogOpen, setRateDialogOpen] = useState(false)
   const [reviewsDialogOpen, setReviewsDialogOpen] = useState(false)
+  const [payoutDialogOpen, setPayoutDialogOpen] = useState(false)
   const [ratingOnScreen, setRatingOnScreen] = useState<Rating | null>(null)
   const rating = savedRating ?? ratingOnScreen
   const [now] = useState(() => Date.now())
@@ -356,7 +363,11 @@ function ProjectPage({
         onOpenRateDialog={() => setRateDialogOpen(true)}
       />
 
-      <ProjectContent project={project} detail={detail} />
+      <ProjectContent
+        project={project}
+        detail={detail}
+        onOpenPayoutDialog={() => setPayoutDialogOpen(true)}
+      />
 
       <MobileActionBar
         project={project}
@@ -414,6 +425,17 @@ function ProjectPage({
             }}
           />
         )}
+      {detail.settlement && detail.payeeName && (
+        <PayoutDialog
+          open={payoutDialogOpen}
+          onOpenChange={setPayoutDialogOpen}
+          projectName={project.name}
+          company={project.owner}
+          payeeName={detail.payeeName}
+          payoutAccount={detail.payoutAccount}
+          settlement={detail.settlement}
+        />
+      )}
       {reviewsDialogOpen && detail.ownerId && (
         <ReviewsDialog
           userId={detail.ownerId}

@@ -1,18 +1,33 @@
 import { InfoPopover } from '@/components/InfoPopover'
+import { ReceiptIcon } from '@/components/icons/ReceiptIcon'
 import { joinedProjectDetails, joinedProjects } from '@/data/tester'
 import { LockedNotice } from './LockedNotice'
 
 export function ProjectContent({
   project,
   detail,
+  onOpenPayoutDialog,
 }: {
   project: (typeof joinedProjects)[number]
   detail: (typeof joinedProjectDetails)[string]
+  onOpenPayoutDialog: () => void
 }) {
   return (
     <article className="bg-surface border-ink tablet:p-8 flex flex-col gap-8 rounded-md border px-4 py-5">
       <section className="flex flex-col gap-3">
-        <h2 className="text-section-title">簡介</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-section-title">簡介</h2>
+          {project.status === 'COMPLETED' && detail.settlement && (
+            <button
+              type="button"
+              onClick={onOpenPayoutDialog}
+              className="btn btn-secondary min-h-11 flex-none px-5"
+            >
+              <ReceiptIcon />
+              收益明細
+            </button>
+          )}
+        </div>
         <p className="text-body-large text-ink-muted">{detail.intro}</p>
       </section>
 
