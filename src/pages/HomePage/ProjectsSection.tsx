@@ -32,7 +32,7 @@ export function ProjectsSection() {
             to="/projects"
             className="group/all border-ink bg-surface tablet:inline-flex min-h-14 hidden items-center gap-3 rounded-full border pr-3 pl-6 font-bold whitespace-nowrap"
           >
-            看全部專案
+            搜尋專案
             <span className="bg-flow-arrow text-ink animate-nudge inline-flex size-8 items-center justify-center rounded-full transition-[translate] duration-250 group-hover/all:translate-x-1.5 group-hover/all:animate-none">
               <ArrowRightIcon />
             </span>
@@ -124,7 +124,7 @@ export function ProjectsSection() {
             to="/projects"
             className="group/all border-ink bg-surface flex min-h-12 flex-1 items-center justify-center gap-3 rounded-full border pr-2 pl-4 font-bold whitespace-nowrap"
           >
-            看全部專案
+            搜尋專案
             <span className="bg-flow-arrow text-ink animate-nudge inline-flex size-8 items-center justify-center rounded-full transition-[translate] duration-250 group-hover/all:translate-x-1.5 group-hover/all:animate-none">
               <ArrowRightIcon />
             </span>
