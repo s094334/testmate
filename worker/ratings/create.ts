@@ -97,8 +97,5 @@ export const createRating: RouteHandler<
     return fail(c, 409, 'ALREADY_RATED', '這筆合作已經評價過')
   }
 
-  // TODO: tell the other side they were rated (phase 7 notifier); there is
-  // no mailer yet
-
   return ok(c, ratingOf(rating, engagement.ratingDueAt, now), 201)
 }

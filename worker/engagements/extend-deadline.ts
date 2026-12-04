@@ -5,6 +5,7 @@ import { fail, ok } from '../http/response'
 import { engagementSchema } from './lib/engagement'
 import { runTransition, transitions } from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
+import { notifyDeadlineExtended } from '../mail/notifier'
 
 const day = 24 * 60 * 60 * 1000
 
@@ -102,8 +103,7 @@ export const extendDeadline: RouteHandler<
     return fail(c, status, code, message)
   }
 
-  // TODO: email the tester the new deadline and body.message (phase 4
-  // notifier); there is no mailer yet
+  notifyDeadlineExtended(c, id, body.message)
 
   return ok(c, result.engagement)
 }

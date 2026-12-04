@@ -18,6 +18,7 @@ import {
 } from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
 import { stopUnless } from './lib/report'
+import { notifyDisputeStarted, notifyRejected } from '../mail/notifier'
 
 const day = 24 * 60 * 60 * 1000
 
@@ -163,9 +164,11 @@ export const reject: RouteHandler<typeof rejectRoute, AuthEnv> = async (c) => {
       return fail(c, status, code, message)
     }
 
-    // TODO: email the tester with the reason in full, and on the 3rd time
-    // both sides about the dispute and its deadline (phase 4 notifier);
-    // there is no mailer yet
+    if (toDispute) {
+      notifyDisputeStarted(c, id, reason)
+    } else {
+      notifyRejected(c, id, reason)
+    }
 
     return ok(c, result.engagement)
   } catch (err) {

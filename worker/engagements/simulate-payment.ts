@@ -7,6 +7,7 @@ import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { createDb } from '../db'
 import { requireAuth, requireRole, type AuthEnv } from '../http/auth'
 import { fail, ok } from '../http/response'
+import { notifyFunded } from '../mail/notifier'
 import { engagementSchema } from './lib/engagement'
 import { runTransition, transitions } from './lib/machine'
 import { findParties, sideOf } from './lib/parties'
@@ -73,6 +74,8 @@ export const simulatePayment: RouteHandler<
     const { status, code, message } = result.error
     return fail(c, status, code, message)
   }
+
+  notifyFunded(c, id)
 
   return ok(c, result.engagement)
 }
