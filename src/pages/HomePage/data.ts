@@ -1,6 +1,6 @@
 export const popularIndustries = ['電商零售', '金融保險', '遊戲']
 
-export const missingDevices = ['iPhone SE', 'Linux', 'iPad']
+export const missingDevices = ['iPhone 18 Pro', 'Windows', 'Galaxy Z Fold8']
 
 // 目前專案，示意資料，之後換成 API
 export const currentProjects = [
