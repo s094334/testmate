@@ -83,7 +83,7 @@ export function TeamTestSection() {
         </p>
       </figure>
 
-      <div className="tablet:grid-cols-2 grid items-start gap-6">
+      <div className="tablet:grid-cols-2 grid items-center gap-6">
         <div className="border-line bg-surface tablet:px-6 tablet:py-5 flex flex-col gap-2 rounded-md border p-4 text-[16px]">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <b className="tablet:text-[20px] text-[18px] leading-[1.4]">
