@@ -4,11 +4,13 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { OwnerLayout } from '@/layouts/OwnerLayout'
 import { TesterLayout } from '@/layouts/TesterLayout'
+import { AboutPage } from '@/pages/AboutPage'
 import { CopyrightPage } from '@/pages/LegalPages/CopyrightPage'
 import { PrivacyPage } from '@/pages/LegalPages/PrivacyPage'
 import { HomePage } from '@/pages/HomePage'
 import { HowItWorksPage } from '@/pages/HowItWorksPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { RoadmapPage } from '@/pages/RoadmapPage'
 import { LoginPage } from '@/pages/AuthPages/LoginPage'
 import { SignupPage } from '@/pages/AuthPages/SignupPage'
 import { OwnerCompanyPage } from '@/pages/OwnerCompanyPage'
@@ -38,6 +40,8 @@ function App() {
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="how-it-works" element={<HowItWorksPage />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="roadmap" element={<RoadmapPage />} />
           <Route path="copyright" element={<CopyrightPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="projects" element={<TesterExplorePage />} />
