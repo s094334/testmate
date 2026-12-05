@@ -11,6 +11,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
 
 export type Rating = {
   stars: number
@@ -206,6 +207,7 @@ export function RateDialog({
               }}
               className="btn btn-primary min-w-40"
             >
+              {busy && <Spinner />}
               {saved ? '儲存修改' : '送出評價'}
             </button>
           </div>

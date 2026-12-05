@@ -10,6 +10,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
 import { disputeChoiceLabels } from '@/labels'
 
 export function DisputeDialog({
@@ -171,6 +172,7 @@ export function DisputeDialog({
                 }}
                 className="btn btn-primary min-w-40"
               >
+                {busy && <Spinner />}
                 送出選擇
               </button>
             )}

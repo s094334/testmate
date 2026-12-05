@@ -7,6 +7,7 @@ import { BottomBar } from '@/components/BottomBar'
 import { CloseIcon } from '@/components/icons/CloseIcon'
 import { PlusIcon } from '@/components/icons/PlusIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { toSaveProfileBody } from './profileBody'
 
 type FormValues = {
@@ -228,6 +229,7 @@ export function Experience({ profile }: { profile: TesterProfile }) {
           disabled={saveProfile.isPending}
           className="btn btn-secondary px-8"
         >
+          {saveProfile.isPending && <Spinner />}
           儲存
         </button>
       </div>
@@ -248,6 +250,7 @@ export function Experience({ profile }: { profile: TesterProfile }) {
           disabled={saveProfile.isPending}
           className="btn btn-secondary px-4"
         >
+          {saveProfile.isPending && <Spinner />}
           儲存
         </button>
       </BottomBar>

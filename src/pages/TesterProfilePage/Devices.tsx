@@ -12,6 +12,7 @@ import { CustomDeviceIcon } from '@/components/icons/CustomDeviceIcon'
 import { PhoneIcon } from '@/components/icons/PhoneIcon'
 import { TabletIcon } from '@/components/icons/TabletIcon'
 import { TvIcon } from '@/components/icons/TvIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { Device } from '@/types/device'
 import { devicesOf, toDeviceBodies, toSaveProfileBody } from './profileBody'
@@ -138,6 +139,7 @@ export function Devices({ profile }: { profile: TesterProfile }) {
           disabled={saveProfile.isPending}
           className="btn btn-secondary px-8"
         >
+          {saveProfile.isPending && <Spinner />}
           儲存
         </button>
       </div>
@@ -153,6 +155,7 @@ export function Devices({ profile }: { profile: TesterProfile }) {
           disabled={saveProfile.isPending}
           className="btn btn-secondary px-4"
         >
+          {saveProfile.isPending && <Spinner />}
           儲存
         </button>
       </BottomBar>

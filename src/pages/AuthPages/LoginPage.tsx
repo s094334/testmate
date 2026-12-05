@@ -5,6 +5,7 @@ import { ApiError, request } from '@/api/client'
 import type { User } from '@/api/types'
 import { BottomBar } from '@/components/BottomBar'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { loginFields, type LoginFormValues } from './fields'
 import { FormField } from './FormField'
 
@@ -56,6 +57,7 @@ export function LoginPage() {
           disabled={login.isPending}
           className="btn btn-primary btn-ink w-full"
         >
+          {login.isPending && <Spinner />}
           登入
         </button>
       </BottomBar>

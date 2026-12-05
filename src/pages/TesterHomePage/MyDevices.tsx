@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useProfile } from '@/api/profile'
 import { PlusIcon } from '@/components/icons/PlusIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { devicesOf } from '@/pages/TesterProfilePage/profileBody'
 
 export function MyDevices() {
@@ -16,9 +17,13 @@ export function MyDevices() {
       </div>
 
       {!profile ? (
-        <p className="text-ink-muted">
-          {isError ? '裝置載入失敗，請重新整理再試一次。' : '載入中…'}
-        </p>
+        isError ? (
+          <p className="text-ink-muted">裝置載入失敗，請重新整理再試一次。</p>
+        ) : (
+          <div className="text-ink-subtle flex justify-center py-6">
+            <Spinner />
+          </div>
+        )
       ) : profile.devices.length === 0 ? (
         <p className="text-ink-muted">還沒有新增裝置</p>
       ) : (

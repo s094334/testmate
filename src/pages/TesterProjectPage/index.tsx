@@ -16,6 +16,7 @@ import { StatusTag } from '@/components/StatusTag'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/toast'
 import type { JoinedProject, JoinedProjectDetail } from '@/types/project'
 import { DisputeDialog } from './DisputeDialog'
@@ -53,16 +54,29 @@ export function TesterEngagementPage() {
           上一頁
         </Link>
 
-        <div className="bg-surface border-ink rounded-md border">
-          <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
-            {!error
-              ? '載入中…'
-              : error instanceof ApiError &&
-                  [400, 403, 404].includes(error.status)
+        {!error ? (
+          <>
+            <div className="flex flex-col items-start gap-3">
+              <Skeleton className="h-7 w-20" />
+              <Skeleton className="h-9 w-full max-w-80" />
+              <Skeleton className="h-5 w-48" />
+            </div>
+            <div className="bg-surface border-ink tablet:px-6 tablet:py-8 flex flex-col gap-3 rounded-md border px-4 py-6">
+              <Skeleton className="h-7 w-24" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+          </>
+        ) : (
+          <div className="bg-surface border-ink rounded-md border">
+            <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
+              {error instanceof ApiError &&
+              [400, 403, 404].includes(error.status)
                 ? '找不到這個專案。'
                 : '專案載入失敗，請重新整理再試一次。'}
-          </p>
-        </div>
+            </p>
+          </div>
+        )}
       </div>
     )
   }
