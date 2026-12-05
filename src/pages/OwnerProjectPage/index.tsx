@@ -401,7 +401,7 @@ function EngagementProgress({
             ])?.my_choice
         )
       }
-      savedRating={
+      rating={
         engagement.my_rating && engagement.rating_due_at
           ? {
               stars: engagement.my_rating.score,
