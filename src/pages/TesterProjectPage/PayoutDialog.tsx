@@ -9,7 +9,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
-import type { Payout } from '@/data/tester'
+import type { Payout } from '@/types/project'
 import { PLATFORM_FEE_RATE } from '../../../shared/platform-fee'
 
 export function PayoutDialog({

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCompany } from '@/api/company'
 import { CheckIcon } from '@/components/icons/CheckIcon'
 import { CloseIcon } from '@/components/icons/CloseIcon'
 import { CopyIcon } from '@/components/icons/CopyIcon'
@@ -11,7 +12,6 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { owner } from '@/data/owner'
 import { ConfirmEnvDialog } from './ConfirmEnvDialog'
 
 export function SendEnvDialog({
@@ -34,6 +34,7 @@ export function SendEnvDialog({
   onProvided: () => void
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const { data: company } = useCompany()
   const subject = `【測試咖】${projectName}｜測試環境與說明`
   const body = `${testerName} 您好：
 
@@ -47,7 +48,7 @@ export function SendEnvDialog({
 
 有任何問題可以直接回信給我。
 
-${owner.name} ${owner.realName}`
+${company ? `${company.name} ${company.real_name}` : ''}`
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

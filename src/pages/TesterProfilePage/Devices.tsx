@@ -13,7 +13,7 @@ import { PhoneIcon } from '@/components/icons/PhoneIcon'
 import { TabletIcon } from '@/components/icons/TabletIcon'
 import { TvIcon } from '@/components/icons/TvIcon'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { Device } from '@/data/tester'
+import type { Device } from '@/types/device'
 import { devicesOf, toDeviceBodies, toSaveProfileBody } from './profileBody'
 
 export function Devices({ profile }: { profile: TesterProfile }) {

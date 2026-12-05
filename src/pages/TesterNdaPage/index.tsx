@@ -6,37 +6,9 @@ import { useEngagement, useNda, useSignNda } from '@/api/engagements'
 import type { Engagement } from '@/api/types'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { toast } from '@/components/ui/toast'
-import { joinedProjectDetails, joinedProjects, tester } from '@/data/tester'
 import { NdaPage } from './NdaPage'
 
-// The mock projects, /tester/projects/:id/nda
-export function TesterNdaPage() {
-  const { id = '' } = useParams()
-  const [signedAt, setSignedAt] = useState<string | null>(null)
-  const project = joinedProjects.find((joined) => joined.id === id)
-  const detail = joinedProjectDetails[id]
-
-  if (!project || !detail) return <Navigate to="/tester" replace />
-  if (project.status !== 'PENDING_NDA') {
-    return <Navigate to={`/tester/projects/${id}`} replace />
-  }
-
-  return (
-    <NdaPage
-      projectPath={`/tester/projects/${id}`}
-      companyName={project.owner}
-      testerName={tester.name}
-      signedAt={signedAt}
-      busy={false}
-      onSign={() => {
-        setSignedAt(new Date().toISOString())
-        window.scrollTo({ top: 0 })
-      }}
-    />
-  )
-}
-
-// A real engagement, /tester/engagements/:id/nda. The text stays here; the
+// /tester/engagements/:id/nda. The text stays here; the
 // names and the time come from GET /api/engagements/{id}/nda
 export function TesterEngagementNdaPage() {
   const { id = '' } = useParams()

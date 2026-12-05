@@ -1,4 +1,4 @@
-import type { Device } from '@/data/tester'
+import type { Device } from '@/types/device'
 
 export const deviceOptions: Record<
   'phone' | 'tablet' | 'tv' | 'computer',

@@ -9,12 +9,12 @@ import { MinusCircleIcon } from '@/components/icons/MinusCircleIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
 import type { Dispute, DisputeChoice } from '@/api/types'
-import type { EngagementDetails, OwnerProject } from '@/data/owner'
-import {
-  disputeChoiceLabels,
-  statusLabels,
-  type ProjectStatus,
-} from '@/data/tester'
+import { disputeChoiceLabels, statusLabels } from '@/labels'
+import type {
+  EngagementDetails,
+  OwnerProject,
+  ProjectStatus,
+} from '@/types/project'
 import { Countdown } from '@/pages/TesterProjectPage/Countdown'
 import { DisputeDialog } from './DisputeDialog'
 import { OverdueDialog } from './OverdueDialog'

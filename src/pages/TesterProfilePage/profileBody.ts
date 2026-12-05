@@ -1,6 +1,6 @@
 import type { SaveProfileBody, Tag, TesterProfile } from '@/api/types'
 import { deviceTypeLabels } from '@/components/Devices/deviceData'
-import type { Device } from '@/data/tester'
+import type { Device } from '@/types/device'
 import type { FormValues } from './BasicInfo'
 
 // PUT replaces the whole profile, but each tab has its own 儲存.

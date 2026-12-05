@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PlusIcon } from '@/components/icons/PlusIcon'
-import type { Device } from '@/data/tester'
+import type { Device } from '@/types/device'
 import { deviceOptions } from './deviceData'
 
 export function PickDeviceForm({
