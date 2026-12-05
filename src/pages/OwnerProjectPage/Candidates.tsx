@@ -148,7 +148,9 @@ export function Candidates({
                 )}
                 {candidate.status === 'declined' && (
                   <span className="border-line-input bg-surface text-ink-subtle inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-0.5 font-bold whitespace-nowrap">
-                    <CrossIcon />
+                    <span className="flex translate-y-px">
+                      <CrossIcon />
+                    </span>
                     已婉拒
                   </span>
                 )}
