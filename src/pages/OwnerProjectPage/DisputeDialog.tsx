@@ -10,7 +10,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { disputeChoiceLabels } from '@/data/tester'
+import { disputeChoiceLabels } from '@/labels'
 
 export function DisputeDialog({
   open,
@@ -27,11 +27,9 @@ export function DisputeDialog({
   testerName: string
   testerEmail: string
   deadline: string
-  // A real engagement only. The mock projects leave these out, and 送出選擇
-  // only closes the dialog
-  dispute?: Dispute
+  dispute: Dispute | undefined
   busy?: boolean
-  onChoose?: (choice: DisputeChoice) => Promise<void>
+  onChoose: (choice: DisputeChoice) => Promise<void>
 }) {
   const [choice, setChoice] = useState<DisputeChoice | null>(null)
   const [now] = useState(() => Date.now())
@@ -168,7 +166,7 @@ export function DisputeDialog({
                 disabled={!choice || busy}
                 onClick={async () => {
                   if (!choice) return
-                  await onChoose?.(choice)
+                  await onChoose(choice)
                   onOpenChange(false)
                 }}
                 className="btn btn-primary min-w-40"

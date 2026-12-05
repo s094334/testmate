@@ -1,12 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Link,
-  Navigate,
-  useLocation,
-  useParams,
-  useSearchParams,
-} from 'react-router'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import {
   useDeclineApplication,
   useProjectApplications,
@@ -37,27 +31,12 @@ import type {
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { InfoIcon } from '@/components/icons/InfoIcon'
 import { toast } from '@/components/ui/toast'
-import {
-  isMockOwnerProject,
-  ownerEngagementDetails,
-  ownerProjects,
-  recruitCandidates,
-  type RecruitCandidate,
-} from '@/data/owner'
+import type { RecruitCandidate } from '@/types/project'
 import { Progress, type PaymentCheck } from './Progress'
 import { Recruiting } from './Recruiting'
 
 export function OwnerProjectPage() {
   const { id = '' } = useParams()
-
-  return isMockOwnerProject(id) ? (
-    <MockProject id={id} />
-  ) : (
-    <ApiProject id={id} />
-  )
-}
-
-function ApiProject({ id }: { id: string }) {
   const { data: project, isPending, error } = useProject(id)
   const { data: user } = useSession()
   const { data: applications, isError: applicationsFailed } =
@@ -150,7 +129,6 @@ function ApiProject({ id }: { id: string }) {
         project.recruitment_status === 'recruiting' &&
         (applications ? (
           <Recruiting
-            projectId={project.id}
             candidates={applications.items.flatMap(candidateOf)}
             onChoose={(candidate) =>
               send(async () => {
@@ -215,7 +193,7 @@ function postToNewebPay({ action_url, fields }: CreatedPayment) {
   form.submit()
 }
 
-// 測試進度 of a real engagement. 付款 takes the owner to 藍新, whose
+// 測試進度. 付款 takes the owner to 藍新, whose
 // payment page sends them back through POST /api/payments/return to
 // ?payment=return here, or ?payment=failed when 藍新 says it failed.
 // 已提供環境, 處理逾期 (延後 or 退款), 爭議處理 and 評價 send their requests
@@ -251,7 +229,7 @@ function EngagementProgress({
   )
   const chooseDispute = useChooseDispute(engagementId)
   const saveRating = useSaveRating(engagementId)
-  // One request at a time, as in ApiProject
+  // One request at a time, as in OwnerProjectPage
   const sending = useRef(false)
 
   // Only 藍新's payment notice changes the engagement, and it may come after
@@ -423,7 +401,7 @@ function EngagementProgress({
             ])?.my_choice
         )
       }
-      savedRating={
+      rating={
         engagement.my_rating && engagement.rating_due_at
           ? {
               stars: engagement.my_rating.score,
@@ -450,70 +428,7 @@ function EngagementProgress({
   )
 }
 
-function MockProject({ id }: { id: string }) {
-  const { state } = useLocation()
-  const [chosen, setChosen] = useState<RecruitCandidate | null>(null)
-  const project = ownerProjects.find((owned) => owned.id === id)
-  const details = ownerEngagementDetails[id]
-
-  if (!project || (project.recruitmentStatus !== 'recruiting' && !details)) {
-    return <Navigate to="/owner" replace />
-  }
-
-  return (
-    <div className="max-w-page tablet:px-6 tablet:pt-6 tablet:gap-6 desktop:pt-10 desktop:pb-16 mx-auto flex w-full flex-col gap-5 px-4 pt-4 pb-12">
-      <div className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1">
-        <Link
-          to="/owner"
-          className="link inline-flex min-h-11 items-center gap-1.5 self-start justify-self-start"
-        >
-          <ChevronDownIcon className="rotate-90" />
-          專案列表
-        </Link>
-        <h1 className="text-subtitle tablet:col-span-1 col-span-2 row-start-2">
-          {project.name}
-        </h1>
-        <Link
-          to={`/owner/projects/${project.id}/info`}
-          className="link underline-offset-5 text-role group tablet:row-start-2 col-start-2 row-start-1 inline-flex min-h-11 items-center gap-1.5 font-bold whitespace-nowrap"
-        >
-          <InfoIcon className="size-5 flex-none" />
-          專案資訊
-          <ChevronDownIcon className="size-4.5 flex-none -rotate-90 transition-transform duration-150 ease-out group-hover:translate-x-1" />
-        </Link>
-      </div>
-
-      {project.engagement && details && (
-        <Progress
-          project={project}
-          status={state?.disputed ? 'DISPUTED' : project.engagement.status}
-          details={details}
-        />
-      )}
-
-      {!project.engagement && chosen && (
-        <Progress
-          project={project}
-          status="PENDING_NDA"
-          details={{ tester: chosen }}
-        />
-      )}
-
-      {!project.engagement && !chosen && (
-        <Recruiting
-          projectId={id}
-          candidates={recruitCandidates[id] ?? []}
-          onChoose={(candidate) => {
-            setChosen(candidate)
-            window.scrollTo(0, 0)
-          }}
-        />
-      )}
-    </div>
-  )
-}
-
-// An application in the shape the mock candidates have
+// An application in the shape Recruiting takes
 function candidateOf({
   id,
   source,
@@ -528,7 +443,7 @@ function candidateOf({
       id,
       // Not the real name or a masked one; see TesterCard
       name: tester.nickname ?? '未設定暱稱',
-      // Only known after payment; only the mock projects' 選定 reads them
+      // Only known after payment
       fullName: '',
       email: '',
       status:

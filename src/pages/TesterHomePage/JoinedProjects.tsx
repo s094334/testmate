@@ -65,8 +65,8 @@ export function JoinedProjects() {
                 {name}
               </span>
             ))}
-            {/* The deadline the current status waits on. assumption: shown
-                like the mock's 截止; an ended engagement has none */}
+            {/* The deadline the current status waits on; an ended
+                engagement has none */}
             {engagement.next_due_at && (
               <span className="text-ink-subtle">
                 截止{' '}

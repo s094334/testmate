@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import type { Path, RegisterOptions } from 'react-hook-form'
-import type { Payout } from '@/data/tester'
+import type { Payout } from '@/types/project'
 
 export type FieldConfig = {
   label: string

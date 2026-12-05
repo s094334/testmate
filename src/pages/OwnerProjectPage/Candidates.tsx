@@ -7,7 +7,7 @@ import { CrossIcon } from '@/components/icons/CrossIcon'
 import { HeartIcon } from '@/components/icons/HeartIcon'
 import { SendIcon } from '@/components/icons/SendIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
-import type { RecruitCandidate } from '@/data/owner'
+import type { RecruitCandidate } from '@/types/project'
 
 export function Candidates({
   candidates,

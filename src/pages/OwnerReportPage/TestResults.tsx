@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { CheckIcon } from '@/components/icons/CheckIcon'
 import { CrossIcon } from '@/components/icons/CrossIcon'
-import type { ReportBug, ReportItem } from '@/data/tester'
+import type { ReportBug, ReportItem } from '@/types/report'
 
 export function TestResults({
   items,

@@ -6,7 +6,7 @@ import type {
   SaveReportBody,
   TestReport,
 } from '@/api/types'
-import type { ReportBug, ReportItem } from '@/data/tester'
+import type { ReportBug, ReportItem } from '@/types/report'
 
 // The words on screen stay here; the API only knows the codes
 const issueTypes: Record<ReportBug['type'], IssueType> = {

@@ -16,11 +16,10 @@ export function Decision({
   projectId: string
   testerName: string
   thirdRejection: boolean
-  // A real engagement only; each says whether its request went through.
-  // The mock projects leave these out, and only what is on screen changes
   busy?: boolean
-  onPass?: () => Promise<boolean>
-  onReject?: (reason: string) => Promise<boolean>
+  // Each says whether its request went through
+  onPass: () => Promise<boolean>
+  onReject: (reason: string) => Promise<boolean>
 }) {
   const navigate = useNavigate()
   const [decision, setDecision] = useState<'reject' | 'pass' | null>(null)
@@ -144,7 +143,7 @@ export function Decision({
             onClick={async () => {
               if (!reason.trim()) setTried(true)
               else if (thirdRejection) setRejectDialogOpen(true)
-              else if (!onReject || (await onReject(reason))) setSent(true)
+              else if (await onReject(reason)) setSent(true)
             }}
             disabled={busy}
             className="btn btn-primary tablet:self-end min-w-40"
@@ -156,7 +155,7 @@ export function Decision({
             open={rejectDialogOpen}
             onOpenChange={setRejectDialogOpen}
             onConfirm={async () => {
-              if (onReject && !(await onReject(reason))) return
+              if (!(await onReject(reason))) return
               navigate(`/owner/projects/${projectId}`, {
                 state: { disputed: true },
               })
@@ -186,7 +185,7 @@ export function Decision({
               busy={busy ?? false}
               onClose={() => setPassDialogOpen(false)}
               onConfirm={async () => {
-                const passed = !onPass || (await onPass())
+                const passed = await onPass()
                 setPassDialogOpen(false)
                 if (passed) setSent(true)
               }}

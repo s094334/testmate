@@ -16,8 +16,7 @@ export type Rating = {
   stars: number
   // As the API keeps it: the checked reasons, if any, before the comment, joined by 、
   comment: string
-  // ISO time. rating_due_at for a real engagement; the mock projects make it
-  // 7 days after the first rating was sent
+  // ISO time: rating_due_at
   editableUntil: string
 }
 
@@ -201,9 +200,7 @@ export function RateDialog({
                 await onSave({
                   stars,
                   comment: joinComment(reasons, comment),
-                  editableUntil:
-                    saved?.editableUntil ??
-                    new Date(Date.now() + 7 * 86400000).toISOString(),
+                  editableUntil: rateDeadline,
                 })
                 onClose()
               }}

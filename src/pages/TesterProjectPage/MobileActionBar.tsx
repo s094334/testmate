@@ -1,12 +1,8 @@
 import { Link } from 'react-router'
 import { BottomBar } from '@/components/BottomBar'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
-import {
-  isMockJoinedProject,
-  joinedProjectDetails,
-  joinedProjects,
-  tester,
-} from '@/data/tester'
+import { tester } from '@/data/tester'
+import type { JoinedProject, JoinedProjectDetail } from '@/types/project'
 import { Countdown } from './Countdown'
 import { type Rating } from './RateDialog'
 
@@ -22,8 +18,8 @@ export function MobileActionBar({
   onOpenDisputeDialog,
   onOpenRateDialog,
 }: {
-  project: (typeof joinedProjects)[number]
-  detail: (typeof joinedProjectDetails)[string]
+  project: JoinedProject
+  detail: JoinedProjectDetail
   overdue: boolean
   ndaExpired: boolean
   rateExpired: boolean
@@ -77,11 +73,7 @@ export function MobileActionBar({
       </Link>
       {project.status === 'PENDING_NDA' && tester.payout && !ndaExpired && (
         <Link
-          to={
-            isMockJoinedProject(project.id)
-              ? `/tester/projects/${project.id}/nda`
-              : `/tester/engagements/${project.id}/nda`
-          }
+          to={`/tester/engagements/${project.id}/nda`}
           className="btn btn-primary flex-1 px-4"
         >
           簽署保密協議
@@ -103,11 +95,7 @@ export function MobileActionBar({
       )}
       {project.status === 'TESTING' && !overdue && (
         <Link
-          to={
-            isMockJoinedProject(project.id)
-              ? `/tester/projects/${project.id}/report`
-              : `/tester/engagements/${project.id}/report`
-          }
+          to={`/tester/engagements/${project.id}/report`}
           className="btn btn-primary flex-1 px-4"
         >
           提交報告

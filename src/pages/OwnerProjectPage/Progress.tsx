@@ -9,12 +9,12 @@ import { MinusCircleIcon } from '@/components/icons/MinusCircleIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
 import type { Dispute, DisputeChoice } from '@/api/types'
-import type { EngagementDetails, OwnerProject } from '@/data/owner'
-import {
-  disputeChoiceLabels,
-  statusLabels,
-  type ProjectStatus,
-} from '@/data/tester'
+import { disputeChoiceLabels, statusLabels } from '@/labels'
+import type {
+  EngagementDetails,
+  OwnerProject,
+  ProjectStatus,
+} from '@/types/project'
 import { Countdown } from '@/pages/TesterProjectPage/Countdown'
 import { DisputeDialog } from './DisputeDialog'
 import { OverdueDialog } from './OverdueDialog'
@@ -39,44 +39,37 @@ export function Progress({
   onRefund,
   dispute,
   onChooseDispute,
-  savedRating,
+  rating,
   onRate,
   paymentCheck,
 }: {
   project: Pick<OwnerProject, 'id' | 'name'> & {
     details: Pick<OwnerProject['details'], 'testPeriod'>
-    // A real project only; the mock projects have no reward
-    reward?: number
+    reward: number
   }
   status: ProjectStatus
   details: EngagementDetails
-  // A real engagement only. The mock projects leave these out: their 付款
-  // does nothing (no 付款 dialog opens), 已提供環境 and 評價 only change
-  // what is on screen and 處理逾期's 送出選擇 only closes the dialog
-  environmentProvided?: boolean
+  environmentProvided: boolean
   busy?: boolean
-  onPay?: () => Promise<void>
+  onPay: () => Promise<void>
   onSimulatePay?: () => Promise<void>
-  onProvideEnvironment?: () => Promise<void>
-  onExtendDeadline?: (newDueAt: Date) => Promise<void>
-  onRefund?: () => Promise<void>
-  dispute?: Dispute
-  onChooseDispute?: (choice: DisputeChoice) => Promise<void>
-  savedRating?: Rating | null
-  onRate?: (rating: Rating) => Promise<void>
+  onProvideEnvironment: () => Promise<void>
+  onExtendDeadline: (newDueAt: Date) => Promise<void>
+  onRefund: () => Promise<void>
+  dispute: Dispute | undefined
+  onChooseDispute: (choice: DisputeChoice) => Promise<void>
+  rating: Rating | null
+  onRate: (rating: Rating) => Promise<void>
   paymentCheck?: PaymentCheck | null
 }) {
   const [payDialogOpen, setPayDialogOpen] = useState(false)
   // 付款完成 opens by itself when the payment is seen coming in. Only read
   // when Progress mounts, so EngagementProgress gives it a new key then
   const [envDialogOpen, setEnvDialogOpen] = useState(paymentCheck === 'funded')
-  const [envProvided, setEnvProvided] = useState(false)
   const [overdueDialogOpen, setOverdueDialogOpen] = useState(false)
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
   const [rateDialogOpen, setRateDialogOpen] = useState(false)
   const [reviewsDialogOpen, setReviewsDialogOpen] = useState(false)
-  const [ratingOnScreen, setRatingOnScreen] = useState<Rating | null>(null)
-  const rating = savedRating ?? ratingOnScreen
   const [now] = useState(() => Date.now())
   const { tester } = details
   const deadline = details.submitDeadline
@@ -119,7 +112,7 @@ export function Progress({
         </span>
       </div>
 
-      {status === 'FUNDED' && (environmentProvided ?? envProvided) && (
+      {status === 'FUNDED' && environmentProvided && (
         <div className="bg-status-progress-bg flex gap-2.5 rounded-md px-5 py-4">
           <CheckIcon className="text-status-progress-text mt-[3px] size-5 flex-none" />
           <p className="flex flex-col">
@@ -128,7 +121,7 @@ export function Progress({
         </div>
       )}
 
-      {status === 'FUNDED' && !(environmentProvided ?? envProvided) && (
+      {status === 'FUNDED' && !environmentProvided && (
         <div className="bg-status-pending-bg flex gap-2.5 rounded-md px-5 py-4">
           <WarningIcon className="text-status-pending-text mt-[3px] size-5 flex-none" />
           <p className="flex flex-col">
@@ -213,7 +206,7 @@ export function Progress({
               <dt className="text-ink-subtle w-18 flex-none">語言</dt>
               <dd>{tester.languages.join('、')}</dd>
             </div>
-            {/* A real engagement has the email only once the payment is in escrow */}
+            {/* The email comes only once the payment is in escrow */}
             {tester.email && (
               <div className="flex gap-2">
                 <dt className="text-ink-subtle w-18 flex-none">Email</dt>
@@ -243,7 +236,7 @@ export function Progress({
               付款
             </button>
           )}
-          {status === 'FUNDED' && !(environmentProvided ?? envProvided) && (
+          {status === 'FUNDED' && !environmentProvided && (
             <button
               type="button"
               onClick={() => setEnvDialogOpen(true)}
@@ -255,7 +248,7 @@ export function Progress({
             </button>
           )}
           {/* Gray from .btn:disabled; no icon, as 已申請 on the project detail */}
-          {status === 'FUNDED' && (environmentProvided ?? envProvided) && (
+          {status === 'FUNDED' && environmentProvided && (
             <button type="button" disabled className="btn btn-primary">
               已提供測試環境
             </button>
@@ -353,21 +346,19 @@ export function Progress({
         </div>
       </div>
 
-      {status === 'PENDING_PAYMENT' &&
-        project.reward !== undefined &&
-        onPay && (
-          <PayDialog
-            open={payDialogOpen}
-            onOpenChange={setPayDialogOpen}
-            testerName={tester.fullName}
-            projectName={project.name}
-            testPeriod={project.details.testPeriod}
-            reward={project.reward}
-            busy={busy}
-            onPay={onPay}
-            onSimulatePay={onSimulatePay}
-          />
-        )}
+      {status === 'PENDING_PAYMENT' && (
+        <PayDialog
+          open={payDialogOpen}
+          onOpenChange={setPayDialogOpen}
+          testerName={tester.fullName}
+          projectName={project.name}
+          testPeriod={project.details.testPeriod}
+          reward={project.reward}
+          busy={busy}
+          onPay={onPay}
+          onSimulatePay={onSimulatePay}
+        />
+      )}
 
       {status === 'FUNDED' && (
         <SendEnvDialog
@@ -379,8 +370,7 @@ export function Progress({
           testPeriod={project.details.testPeriod}
           busy={busy}
           onProvided={async () => {
-            if (onProvideEnvironment) await onProvideEnvironment()
-            else setEnvProvided(true)
+            await onProvideEnvironment()
             setEnvDialogOpen(false)
           }}
         />
@@ -419,10 +409,7 @@ export function Progress({
           rateDeadline={details.rateDeadline}
           saved={rating}
           busy={busy}
-          onSave={async (saved) => {
-            if (onRate) await onRate(saved)
-            else setRatingOnScreen(saved)
-          }}
+          onSave={onRate}
         />
       )}
 
