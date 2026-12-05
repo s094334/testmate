@@ -1,6 +1,5 @@
 // Mock data for the logged-in tester. Replace with API data later.
 
-import type { Device } from '@/types/device'
 import type { Payout } from '@/types/project'
 
 export const tester = {
@@ -32,30 +31,6 @@ export const tester = {
     holderName: '哇哩勒',
   } as Payout | null,
 }
-
-export const devices: Device[] = [
-  { id: 'd1', type: 'phone', name: 'iPhone 15', os: 'iOS 18（18.7.11）' },
-  {
-    id: 'd2',
-    type: 'tablet',
-    name: 'Galaxy Tab S9',
-    os: 'One UI 6（Android 14）',
-  },
-  {
-    id: 'd3',
-    type: 'computer',
-    name: 'MacBook Air 13 吋 M2（2022）',
-    os: 'macOS 15 Sequoia（15.8.2）',
-  },
-  { id: 'd4', type: 'custom', name: '華碩筆電', os: 'Windows 11 24H2' },
-  { id: 'd5', type: 'phone', name: 'Pixel 8', os: 'Android 15' },
-  {
-    id: 'd6',
-    type: 'tablet',
-    name: 'iPad Air（第 5 代）',
-    os: 'iPadOS 18（18.7.11）',
-  },
-]
 
 export const invitedProjects = [
   {
