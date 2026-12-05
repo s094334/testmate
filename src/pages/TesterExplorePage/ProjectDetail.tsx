@@ -9,6 +9,8 @@ import { InfoPopover } from '@/components/InfoPopover'
 import { ReviewsDialog } from '@/components/ReviewsDialog'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { toast } from '@/components/ui/toast'
 
 export function ProjectDetail({ id }: { id: string }) {
@@ -31,16 +33,29 @@ export function ProjectDetail({ id }: { id: string }) {
           上一頁
         </Link>
 
-        <div className="bg-surface border-ink rounded-md border">
-          <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
-            {isPending
-              ? '載入中…'
-              : error instanceof ApiError &&
-                  (error.status === 404 || error.status === 400)
+        {isPending ? (
+          <>
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-10 w-full max-w-96" />
+              <Skeleton className="h-5 w-48" />
+            </div>
+            <div className="bg-surface border-ink tablet:p-8 flex flex-col gap-3 rounded-md border px-4 py-5">
+              <Skeleton className="h-7 w-24" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-4/5" />
+              <Skeleton className="h-5 w-3/5" />
+            </div>
+          </>
+        ) : (
+          <div className="bg-surface border-ink rounded-md border">
+            <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
+              {error instanceof ApiError &&
+              (error.status === 404 || error.status === 400)
                 ? '找不到這個專案。'
                 : '專案載入失敗，請重新整理再試一次。'}
-          </p>
-        </div>
+            </p>
+          </div>
+        )}
       </div>
     )
   }
@@ -190,6 +205,7 @@ export function ProjectDetail({ id }: { id: string }) {
                 disabled={apply.isPending}
                 className="btn btn-primary min-w-40"
               >
+                {apply.isPending && <Spinner />}
                 申請
               </button>
               <p className="text-ink-subtle">
@@ -229,6 +245,7 @@ export function ProjectDetail({ id }: { id: string }) {
               disabled={apply.isPending}
               className="btn btn-primary"
             >
+              {apply.isPending && <Spinner />}
               申請
             </button>
             <p className="text-ink-subtle text-center">

@@ -8,6 +8,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
 
 export function OverdueDialog({
   open,
@@ -114,6 +115,7 @@ export function OverdueDialog({
               disabled={!choice || busy}
               className="btn btn-primary min-w-40"
             >
+              {busy && <Spinner />}
               送出選擇
             </button>
           </div>

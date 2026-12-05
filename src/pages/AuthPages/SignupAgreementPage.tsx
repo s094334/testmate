@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { BottomBar } from '@/components/BottomBar'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { disputeSteps } from './data'
 import { DisputeTermsDialog } from './DisputeTermsDialog'
 import { SignupProgress } from './SignupProgress'
@@ -110,6 +111,7 @@ export function SignupAgreementPage({
               disabled={submitting}
               className="btn btn-primary btn-ink flex-1"
             >
+              {submitting && <Spinner />}
               完成註冊
             </button>
           )}

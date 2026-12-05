@@ -5,6 +5,7 @@ import { useSaveCompany } from '@/api/company'
 import type { Company, Tag } from '@/api/types'
 import { BottomBar } from '@/components/BottomBar'
 import { LockIcon } from '@/components/icons/LockIcon'
+import { Spinner } from '@/components/ui/spinner'
 import {
   ownerCompanyFields,
   ownerProfileFields,
@@ -186,6 +187,7 @@ export function CompanyForm({
             disabled={saveCompany.isPending}
             className="btn btn-secondary px-8"
           >
+            {saveCompany.isPending && <Spinner />}
             儲存
           </button>
         </div>
@@ -212,6 +214,7 @@ export function CompanyForm({
             disabled={saveCompany.isPending}
             className="btn btn-secondary px-4"
           >
+            {saveCompany.isPending && <Spinner />}
             儲存
           </button>
         </BottomBar>

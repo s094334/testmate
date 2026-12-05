@@ -5,6 +5,7 @@ import { useSaveProfile } from '@/api/profile'
 import type { TesterProfile } from '@/api/types'
 import { LockIcon } from '@/components/icons/LockIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { isPhone, phoneFormatMessage } from '../../../shared/phone'
 import { cityOptions } from '@/data/options'
 import { Languages } from './Languages'
@@ -232,6 +233,7 @@ export function BasicInfo({ profile }: { profile: TesterProfile }) {
           disabled={saveProfile.isPending}
           className="btn btn-secondary px-8"
         >
+          {saveProfile.isPending && <Spinner />}
           儲存
         </button>
       </div>
@@ -257,6 +259,7 @@ export function BasicInfo({ profile }: { profile: TesterProfile }) {
           disabled={saveProfile.isPending}
           className="btn btn-secondary px-4"
         >
+          {saveProfile.isPending && <Spinner />}
           儲存
         </button>
       </div>

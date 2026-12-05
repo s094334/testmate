@@ -5,6 +5,7 @@ import { OwnerStatusTag } from '@/components/OwnerStatusTag'
 import { StatusTag } from '@/components/StatusTag'
 import { FilePlusIcon } from '@/components/icons/FilePlusIcon'
 import { PlusIcon } from '@/components/icons/PlusIcon'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export function OwnerHomePage() {
   const { data, isPending } = useOwnProjects()
@@ -24,10 +25,25 @@ export function OwnerHomePage() {
           )}
         </div>
 
-        {!data && (
+        {isPending && (
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="bg-surface border-ink desktop:px-7 desktop:py-6 flex flex-col gap-3 rounded-md border px-4 py-5"
+              >
+                <Skeleton className="h-8 w-1/2 max-w-80" />
+                <Skeleton className="h-5 w-2/3 max-w-96" />
+                <Skeleton className="h-5 w-full" />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!data && !isPending && (
           <div className="bg-surface border-ink rounded-md border">
             <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
-              {isPending ? '載入中…' : '專案載入失敗，請重新整理再試一次。'}
+              專案載入失敗，請重新整理再試一次。
             </p>
           </div>
         )}

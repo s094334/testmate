@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client'
 import { useEngagement, useNda, useSignNda } from '@/api/engagements'
 import type { Engagement } from '@/api/types'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
+import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/toast'
 import { NdaPage } from './NdaPage'
 
@@ -34,16 +35,26 @@ export function TesterEngagementNdaPage() {
           上一頁
         </Link>
 
-        <div className="bg-surface border-ink rounded-md border">
-          <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
-            {!error
-              ? '載入中…'
-              : error instanceof ApiError &&
-                  [400, 403, 404].includes(error.status)
+        {!error ? (
+          <>
+            <Skeleton className="h-9 w-48" />
+            <div className="bg-surface border-ink tablet:px-8 tablet:py-5 flex flex-col gap-3 rounded-lg border p-4">
+              <Skeleton className="h-8 w-2/3 max-w-96" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-3/5" />
+            </div>
+          </>
+        ) : (
+          <div className="bg-surface border-ink rounded-md border">
+            <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
+              {error instanceof ApiError &&
+              [400, 403, 404].includes(error.status)
                 ? '找不到這個專案。'
                 : '專案載入失敗，請重新整理再試一次。'}
-          </p>
-        </div>
+            </p>
+          </div>
+        )}
       </div>
     )
   }

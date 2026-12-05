@@ -5,6 +5,7 @@ import { useTags } from '@/api/tags'
 import type { TesterProfile } from '@/api/types'
 import { BottomBar } from '@/components/BottomBar'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { interestCategories } from '@/data/interests'
 import { toSaveProfileBody } from './profileBody'
 
@@ -140,6 +141,7 @@ export function Interests({ profile }: { profile: TesterProfile }) {
           disabled={saveProfile.isPending}
           className="btn btn-secondary px-8"
         >
+          {saveProfile.isPending && <Spinner />}
           儲存
         </button>
       </div>
@@ -155,6 +157,7 @@ export function Interests({ profile }: { profile: TesterProfile }) {
           disabled={saveProfile.isPending}
           className="btn btn-secondary px-4"
         >
+          {saveProfile.isPending && <Spinner />}
           儲存
         </button>
       </BottomBar>

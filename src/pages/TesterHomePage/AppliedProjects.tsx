@@ -1,15 +1,33 @@
 import { Link } from 'react-router'
 import { useMyApplications } from '@/api/applications'
+import { Skeleton } from '@/components/ui/skeleton'
 
 // No design for this tab. assumption: the rows of 參與的專案, with 等待中 or
 // 未錄取 in place of the status, opening the project in 搜尋專案
 export function AppliedProjects() {
   const { data, isPending } = useMyApplications()
 
+  if (isPending) {
+    return (
+      <div>
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div
+            key={index}
+            className="border-line desktop:px-6 desktop:py-[22px] flex flex-col gap-3 border-b p-4"
+          >
+            <Skeleton className="h-7 w-2/3 max-w-80" />
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-6 w-1/2 max-w-60" />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   if (!data) {
     return (
       <p className="text-ink-muted desktop:px-6 desktop:py-[22px] p-4">
-        {isPending ? '載入中…' : '專案載入失敗，請重新整理再試一次。'}
+        專案載入失敗，請重新整理再試一次。
       </p>
     )
   }

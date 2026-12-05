@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useProfile } from '@/api/profile'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { PlusIcon } from '@/components/icons/PlusIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { devicesOf } from '@/pages/TesterProfilePage/profileBody'
 
 export function MyDevicesMobile() {
@@ -32,9 +33,15 @@ export function MyDevicesMobile() {
       {open && (
         <div className="border-line flex flex-col gap-3 border-t px-4 pb-4">
           {!profile ? (
-            <p className="text-ink-muted pt-3">
-              {isError ? '裝置載入失敗，請重新整理再試一次。' : '載入中…'}
-            </p>
+            isError ? (
+              <p className="text-ink-muted pt-3">
+                裝置載入失敗，請重新整理再試一次。
+              </p>
+            ) : (
+              <div className="text-ink-subtle flex justify-center py-6">
+                <Spinner />
+              </div>
+            )
           ) : profile.devices.length === 0 ? (
             <p className="text-ink-muted pt-3">還沒有新增裝置</p>
           ) : (

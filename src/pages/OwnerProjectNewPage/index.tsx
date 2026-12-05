@@ -8,6 +8,7 @@ import type { CreateProjectBody } from '@/api/types'
 import { BottomBar } from '@/components/BottomBar'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
+import { Spinner } from '@/components/ui/spinner'
 import {
   projectBasicFields,
   type ProjectFormValues,
@@ -237,6 +238,7 @@ export function OwnerProjectNewPage() {
               onClick={submit}
               className="btn btn-secondary min-w-40 px-8"
             >
+              {publish.isPending && <Spinner />}
               發布
             </button>
           </div>
@@ -275,6 +277,7 @@ export function OwnerProjectNewPage() {
             }}
             className="btn btn-secondary flex-1 px-4"
           >
+            {step === 3 && publish.isPending && <Spinner />}
             {step === 3 ? '發布' : '下一步'}
           </button>
         </BottomBar>

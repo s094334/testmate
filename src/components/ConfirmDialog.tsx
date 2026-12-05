@@ -9,6 +9,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
 
 // While busy it cannot be closed or sent again
 export function ConfirmDialog({
@@ -49,6 +50,7 @@ export function ConfirmDialog({
               disabled={busy}
               className="btn btn-primary tablet:flex-none tablet:px-6 flex-1 px-4"
             >
+              {busy && <Spinner />}
               確認
             </button>
           </div>

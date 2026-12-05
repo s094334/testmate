@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CheckIcon } from '@/components/icons/CheckIcon'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { toast } from '@/components/ui/toast'
 import type { ReportBug, ReportFile, ReportItem } from '@/types/report'
 import { Countdown } from '@/pages/TesterProjectPage/Countdown'
@@ -292,6 +293,7 @@ export function ReportPage({
               disabled={saving || uploading.length > 0}
               className="btn btn-secondary tablet:min-w-40 tablet:flex-none min-w-30 flex-1 px-4"
             >
+              {saving && <Spinner />}
               儲存
             </button>
             <button

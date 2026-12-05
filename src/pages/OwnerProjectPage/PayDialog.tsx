@@ -7,6 +7,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
 
 // The design also offers ATM 轉帳; only 信用卡 is taken (2026-12-02), so
 // 付款方式 shows it as text, not as a choice
@@ -89,6 +90,7 @@ export function PayDialog({
               disabled={busy}
               className="btn btn-primary flex-1 px-2"
             >
+              {busy && <Spinner />}
               前往付款
             </button>
           </div>

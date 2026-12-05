@@ -10,6 +10,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
 
 // Mounted only while open, so the ratings are fetched only then.
 // The design's 查看全部 link is left out: the API sends every rating at once
@@ -56,11 +57,16 @@ export function ReviewsDialog({
             </DialogClose>
           </div>
 
-          {!data && (
-            <p className="text-ink-muted">
-              {isError ? '評論載入失敗，請重新整理再試一次。' : '載入中…'}
-            </p>
-          )}
+          {!data &&
+            (isError ? (
+              <p className="text-ink-muted">
+                評論載入失敗，請重新整理再試一次。
+              </p>
+            ) : (
+              <div className="text-ink-subtle flex justify-center py-6">
+                <Spinner />
+              </div>
+            ))}
 
           {data?.items.length === 0 && (
             <p className="text-ink-muted">還沒有公開的評論</p>
