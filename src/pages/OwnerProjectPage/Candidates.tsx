@@ -130,25 +130,33 @@ export function Candidates({
               <div className="tablet:w-auto tablet:max-w-90 tablet:flex-none tablet:items-end flex w-full flex-col items-start gap-2.5">
                 {candidate.status === 'interest' && (
                   <span className="bg-tester-soft text-tester-text inline-flex items-center gap-1.5 rounded-[4px] px-3 py-0.5 font-bold whitespace-nowrap">
-                    <HeartIcon />
+                    <span className="flex translate-y-px">
+                      <HeartIcon />
+                    </span>
                     接受邀請
                   </span>
                 )}
                 {candidate.status === 'applied' && (
                   <span className="bg-owner-soft text-owner-strong inline-flex items-center gap-1.5 rounded-[4px] px-3 py-0.5 font-bold whitespace-nowrap">
-                    <SendIcon />
+                    <span className="flex translate-y-px">
+                      <SendIcon />
+                    </span>
                     主動申請
                   </span>
                 )}
                 {candidate.status === 'noreply' && (
                   <span className="bg-status-progress-bg text-status-progress-text inline-flex items-center gap-1.5 rounded-[4px] px-3 py-0.5 font-bold whitespace-nowrap">
-                    <ClockIcon />
+                    <span className="flex translate-y-px">
+                      <ClockIcon />
+                    </span>
                     未回覆
                   </span>
                 )}
                 {candidate.status === 'declined' && (
                   <span className="border-line-input bg-surface text-ink-subtle inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-0.5 font-bold whitespace-nowrap">
-                    <CrossIcon />
+                    <span className="flex translate-y-px">
+                      <CrossIcon />
+                    </span>
                     已婉拒
                   </span>
                 )}
