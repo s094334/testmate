@@ -57,21 +57,23 @@ export function StatusBanner({
       }`}
     >
       {project.status === 'PENDING_NDA' && tester.payout && !ndaExpired && (
-        <p className="tablet:text-[18px] font-bold">請在期限內簽署保密協議</p>
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
+          請在期限內簽署保密協議
+        </p>
       )}
       {ndaExpired && (
-        <p className="tablet:text-[18px] font-bold">
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
           簽署期限已過，系統將自動取消專案
         </p>
       )}
       {project.status === 'PENDING_NDA' && !tester.payout && (
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="tablet:text-[18px] font-bold">請先設定收款帳戶</p>
           <p>設定完成後，即可簽署保密協議</p>
         </div>
       )}
       {project.status === 'PENDING_PAYMENT' && (
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="tablet:text-[18px] font-bold">
             已簽署保密協議，待負責人付款
           </p>
@@ -94,17 +96,17 @@ export function StatusBanner({
         </div>
       )}
       {project.status === 'FUNDED' && (
-        <p className="tablet:text-[18px] font-bold">
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
           報酬已由平台代管，收到測試環境後，就可以開始測試了
         </p>
       )}
       {project.status === 'TESTING' && !overdue && (
-        <p className="tablet:text-[18px] font-bold">
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
           依測試說明進行測試，完成後提交測試報告
         </p>
       )}
       {overdue && (
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="tablet:text-[18px] font-bold">提交測試報告期限已逾期</p>
           <p className="text-ink">
             先前已儲存的測試報告內容會暫時保留，待負責人決定是否延期。
@@ -112,10 +114,12 @@ export function StatusBanner({
         </div>
       )}
       {project.status === 'SUBMITTED' && (
-        <p className="tablet:text-[18px] font-bold">已送出，等負責人驗收</p>
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
+          已送出，等負責人驗收
+        </p>
       )}
       {project.status === 'DISPUTED' && (
-        <p className="tablet:text-[18px] font-bold">
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
           {!dispute?.my_choice
             ? '驗收結果有爭議，請和負責人協商後，回平台選擇結果'
             : dispute.counterpart_choice
@@ -124,7 +128,7 @@ export function StatusBanner({
         </p>
       )}
       {project.status === 'COMPLETED' && (
-        <p className="tablet:text-[18px] font-bold">
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
           驗收通過，報酬
           {detail.settlement &&
             `（扣完平台費為 NT$ ${detail.settlement.payout.toLocaleString('zh-TW')}）`}
@@ -132,10 +136,12 @@ export function StatusBanner({
         </p>
       )}
       {project.status === 'CANCELLED' && (
-        <p className="tablet:text-[18px] font-bold">這筆媒合已取消</p>
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
+          這筆媒合已取消
+        </p>
       )}
       {project.status === 'REFUNDED' && (
-        <p className="tablet:text-[18px] font-bold">
+        <p className="tablet:text-[18px] min-w-0 flex-1 font-bold">
           未完成，代管款將退回負責人
         </p>
       )}
