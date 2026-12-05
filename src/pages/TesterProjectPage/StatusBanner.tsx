@@ -26,8 +26,7 @@ export function StatusBanner({
   rateExpired: boolean
   waitingForEnvironment: boolean
   rating: Rating | null
-  // A real engagement only
-  dispute?: Dispute
+  dispute: Dispute | undefined
   onOpenEnvDialog: () => void
   onOpenDisputeDialog: () => void
   onOpenRateDialog: () => void

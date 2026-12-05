@@ -1,6 +1,6 @@
 // One row of 測試結果, all filled in by the tester.
 // bugRef: the related bugs as typed by the tester, e.g. 01、03 (only when pass is false)
-// id: made when the row is added; a real engagement keeps it from the first save on
+// id: made when the row is added, and kept from the first save on
 export type ReportItem = {
   id: string
   title: string
@@ -29,6 +29,5 @@ export type ReportBug = {
   files: ReportFile[]
 }
 
-// A screenshot or video on a bug. id: on a real engagement, the uploaded
-// file's id; the mock projects only have the name
+// A screenshot or video on a bug. id: the uploaded file's id
 export type ReportFile = { id?: string; name: string }

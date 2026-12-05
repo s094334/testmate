@@ -193,7 +193,7 @@ function postToNewebPay({ action_url, fields }: CreatedPayment) {
   form.submit()
 }
 
-// 測試進度 of a real engagement. 付款 takes the owner to 藍新, whose
+// 測試進度. 付款 takes the owner to 藍新, whose
 // payment page sends them back through POST /api/payments/return to
 // ?payment=return here, or ?payment=failed when 藍新 says it failed.
 // 已提供環境, 處理逾期 (延後 or 退款), 爭議處理 and 評價 send their requests
@@ -401,7 +401,7 @@ function EngagementProgress({
             ])?.my_choice
         )
       }
-      savedRating={
+      rating={
         engagement.my_rating && engagement.rating_due_at
           ? {
               stars: engagement.my_rating.score,

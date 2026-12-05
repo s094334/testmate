@@ -22,11 +22,9 @@ export function OverdueDialog({
   onOpenChange: (open: boolean) => void
   testerName: string
   deadline: Date
-  // A real engagement only. The mock projects leave these out: 送出選擇
-  // only closes the dialog
   busy?: boolean
-  onExtend?: (newDueAt: Date) => Promise<void>
-  onRefund?: () => Promise<void>
+  onExtend: (newDueAt: Date) => Promise<void>
+  onRefund: () => Promise<void>
 }) {
   const [choice, setChoice] = useState<'extend' | 'refund' | null>(null)
   const [now] = useState(() => Date.now())
@@ -108,9 +106,9 @@ export function OverdueDialog({
             <button
               type="button"
               onClick={async () => {
-                if (choice === 'extend' && onExtend)
+                if (choice === 'extend')
                   await onExtend(new Date(Date.now() + 3 * 86400000))
-                if (choice === 'refund' && onRefund) await onRefund()
+                if (choice === 'refund') await onRefund()
                 onOpenChange(false)
               }}
               disabled={!choice || busy}
