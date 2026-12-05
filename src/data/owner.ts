@@ -1,27 +1,4 @@
-// Mock data: the company on SendEnvDialog, and 推薦 QA
-
 import type { AvatarShape } from '../../shared/avatar-shapes'
-
-type Company = {
-  realName: string
-  email: string
-  phone: string
-  // name is the company name, not the person (that is realName)
-  name: string
-  taxId: string | null
-  industryTag: { id: string; category: 'industry'; name: string }
-  address: string
-}
-
-export const owner: Company = {
-  realName: '王大明',
-  email: 'daming.wang@example.com',
-  phone: '0922123456',
-  name: '好買股份有限公司',
-  taxId: '12345678',
-  industryTag: { id: 'tag-industry-1', category: 'industry', name: '電商零售' },
-  address: '臺北市信義區松仁路 100 號',
-}
 
 // 推薦 QA, the same testers on every recruiting project until
 // GET /api/projects/{id}/recommendations exists
