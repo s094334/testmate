@@ -206,7 +206,7 @@ export function Progress({
               <dt className="text-ink-subtle w-18 flex-none">語言</dt>
               <dd>{tester.languages.join('、')}</dd>
             </div>
-            {/* A real engagement has the email only once the payment is in escrow */}
+            {/* The email comes only once the payment is in escrow */}
             {tester.email && (
               <div className="flex gap-2">
                 <dt className="text-ink-subtle w-18 flex-none">Email</dt>

@@ -31,7 +31,7 @@ export function ProjectContent({
         <p className="text-body-large text-ink-muted">{detail.intro}</p>
       </section>
 
-      {/* A real project may have none, as on the project detail */}
+      {/* A project may have none, as on the project detail */}
       {detail.requirements.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-section-title">特殊要求</h2>
@@ -57,7 +57,7 @@ export function ProjectContent({
           </div>
           <div className="flex flex-col gap-0.5">
             <dt className="text-ink-subtle">設備</dt>
-            {/* One device a line, like 設備 on the project detail: a real
+            {/* One device a line, like 設備 on the project detail: each
                 device is already joined with 、 */}
             <dd className="text-body-large font-bold">
               {project.devices.map((device, i) => (

@@ -34,7 +34,7 @@ export type JoinedProject = {
 export type JoinedProjectDetail = {
   rating: number | null // null：還沒有評價
   reviews: number
-  // The company owner's user id, which 公司評價 needs; the mock projects have none
+  // The company owner's user id, which 公司評價 needs
   ownerId?: string
   intro: string
   requirements: string[]
@@ -58,11 +58,12 @@ export type JoinedProjectDetail = {
   // SUBMITTED, COMPLETED
   submittedAt?: string
   paidAt?: string
-  // A real engagement only, from the ledger once 驗收通過 has paid out
+  // From the ledger once 驗收通過 has paid out
   settlement?: { platformFee: number; payout: number; settledAt: string }
-  // 收益明細's 收款人: tester_contact for a real engagement
+  // 收益明細's 收款人: tester_contact
   payeeName?: string
-  // 收益明細's 收款帳戶: mock projects only, as the payout account API is P1
+  // 收益明細's 收款帳戶: never set until the payout account API (P1), so the
+  // row stays hidden
   payoutAccount?: Payout
 }
 
@@ -85,7 +86,8 @@ export type OwnerProject = {
 // applied: applied by themselves; noreply: invited, no answer yet; declined: the owner declined
 export type RecruitCandidate = {
   id: string
-  // A real tester's user id, which （N 則評論） needs; the mock testers have none
+  // The tester's user id, which （N 則評論） needs; the 推薦 QA mock testers
+  // have none
   testerId?: string
   name: string
   fullName: string

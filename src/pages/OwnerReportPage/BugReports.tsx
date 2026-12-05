@@ -102,7 +102,7 @@ export function BugReports({ bugs }: { bugs: ReportBug[] }) {
                     className="bg-page border-line flex items-center justify-between gap-3 rounded-md border py-2 pr-2 pl-3.5"
                   >
                     <span className="min-w-0 wrap-anywhere">{file.name}</span>
-                    {/* A real engagement's file, from API.md 45; the mock files have no id */}
+                    {/* The download, from API.md 45 */}
                     {file.id ? (
                       <a
                         href={`/api/attachments/${file.id}`}

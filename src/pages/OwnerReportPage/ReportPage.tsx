@@ -9,8 +9,7 @@ import type { AvatarShape } from '../../../shared/avatar-shapes'
 import { BugReports } from './BugReports'
 import { TestResults } from './TestResults'
 
-// The layout the mock projects and a real engagement share. children is
-// what comes after the report: 驗收這份報告 on a mock project
+// children is what comes after the report: 驗收這份報告
 export function ReportPage({
   projectId,
   projectName,
