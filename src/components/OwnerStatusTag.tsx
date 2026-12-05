@@ -9,17 +9,13 @@ export function OwnerStatusTag({ status }: { status: 'recruiting' | 'ended' }) {
     >
       {status === 'recruiting' && (
         <>
-          <span className="flex translate-y-px">
-            <MegaphoneIcon />
-          </span>
+          <MegaphoneIcon />
           招募中
         </>
       )}
       {status === 'ended' && (
         <>
-          <span className="flex translate-y-px">
-            <CheckIcon />
-          </span>
+          <CheckIcon />
           已結束
         </>
       )}
