@@ -1,6 +1,6 @@
 import { InfoPopover } from '@/components/InfoPopover'
 import { ReceiptIcon } from '@/components/icons/ReceiptIcon'
-import { joinedProjectDetails, joinedProjects } from '@/data/tester'
+import type { JoinedProject, JoinedProjectDetail } from '@/types/project'
 import { LockedNotice } from './LockedNotice'
 
 export function ProjectContent({
@@ -8,8 +8,8 @@ export function ProjectContent({
   detail,
   onOpenPayoutDialog,
 }: {
-  project: (typeof joinedProjects)[number]
-  detail: (typeof joinedProjectDetails)[string]
+  project: JoinedProject
+  detail: JoinedProjectDetail
   onOpenPayoutDialog: () => void
 }) {
   return (

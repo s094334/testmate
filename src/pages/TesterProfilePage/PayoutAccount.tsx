@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { BankIcon } from '@/components/icons/BankIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
-import { tester, type Payout } from '@/data/tester'
+import { tester } from '@/data/tester'
+import type { Payout } from '@/types/project'
 import { payoutFields } from './fields'
 
 export function PayoutAccount() {

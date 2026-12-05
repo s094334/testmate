@@ -1,7 +1,7 @@
 import { CloseIcon } from '@/components/icons/CloseIcon'
 import { PlusIcon } from '@/components/icons/PlusIcon'
 import { InfoPopover } from '@/components/InfoPopover'
-import type { ReportBug } from '@/data/tester'
+import type { ReportBug } from '@/types/report'
 
 export function BugReports({
   bugs,

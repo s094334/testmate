@@ -1,7 +1,8 @@
 import { Avatar } from '@/components/Avatar'
 import { RefreshIcon } from '@/components/icons/RefreshIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
-import type { RecruitCandidate, recommendedTesters } from '@/data/owner'
+import type { recommendedTesters } from '@/data/owner'
+import type { RecruitCandidate } from '@/types/project'
 
 export function Recommended({
   recommended,

@@ -1,5 +1,6 @@
 import { ExclamationIcon } from '@/components/icons/ExclamationIcon'
-import { statusLabels, type ProjectStatus } from '@/data/tester'
+import { statusLabels } from '@/labels'
+import type { ProjectStatus } from '@/types/project'
 
 export function StatusTag({
   status,

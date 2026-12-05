@@ -10,7 +10,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { disputeChoiceLabels } from '@/data/tester'
+import { disputeChoiceLabels } from '@/labels'
 
 export function DisputeDialog({
   open,

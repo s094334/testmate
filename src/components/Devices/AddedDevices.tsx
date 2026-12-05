@@ -4,7 +4,7 @@ import { CustomDeviceIcon } from '@/components/icons/CustomDeviceIcon'
 import { PhoneIcon } from '@/components/icons/PhoneIcon'
 import { TabletIcon } from '@/components/icons/TabletIcon'
 import { TvIcon } from '@/components/icons/TvIcon'
-import type { Device } from '@/data/tester'
+import type { Device } from '@/types/device'
 import { deviceTypeLabels } from './deviceData'
 
 export function AddedDevices({

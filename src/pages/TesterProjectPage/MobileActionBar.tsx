@@ -1,12 +1,8 @@
 import { Link } from 'react-router'
 import { BottomBar } from '@/components/BottomBar'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
-import {
-  isMockJoinedProject,
-  joinedProjectDetails,
-  joinedProjects,
-  tester,
-} from '@/data/tester'
+import { isMockJoinedProject, tester } from '@/data/tester'
+import type { JoinedProject, JoinedProjectDetail } from '@/types/project'
 import { Countdown } from './Countdown'
 import { type Rating } from './RateDialog'
 
@@ -22,8 +18,8 @@ export function MobileActionBar({
   onOpenDisputeDialog,
   onOpenRateDialog,
 }: {
-  project: (typeof joinedProjects)[number]
-  detail: (typeof joinedProjectDetails)[string]
+  project: JoinedProject
+  detail: JoinedProjectDetail
   overdue: boolean
   ndaExpired: boolean
   rateExpired: boolean

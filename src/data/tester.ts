@@ -1,41 +1,12 @@
 // Mock data for the logged-in tester. Replace with API data later.
 
-export type ProjectStatus =
-  | 'PENDING_NDA'
-  | 'PENDING_PAYMENT'
-  | 'FUNDED'
-  | 'TESTING'
-  | 'SUBMITTED'
-  | 'DISPUTED'
-  | 'COMPLETED'
-  | 'CANCELLED'
-  | 'REFUNDED'
-
-export const statusLabels: Record<ProjectStatus, string> = {
-  PENDING_NDA: '待簽署保密協議',
-  PENDING_PAYMENT: '待付款',
-  FUNDED: '代管中',
-  TESTING: '測試中',
-  SUBMITTED: '待驗收',
-  DISPUTED: '爭議處理中',
-  COMPLETED: '已完成',
-  CANCELLED: '已取消',
-  REFUNDED: '已取消',
-}
-
-// The same words as the options in both 爭議處理 dialogs
-export const disputeChoiceLabels = {
-  continue: '繼續進行',
-  complete: '已完成',
-  terminate: '結束專案',
-} as const
-
-export type Payout = {
-  bankCode: string
-  branchCode: string
-  accountNumber: string
-  holderName: string
-}
+import type { Device } from '@/types/device'
+import type {
+  JoinedProject,
+  JoinedProjectDetail,
+  Payout,
+} from '@/types/project'
+import type { ReportBug, ReportItem } from '@/types/report'
 
 export const tester = {
   name: '哇哩勒',
@@ -67,20 +38,6 @@ export const tester = {
   } as Payout | null,
 }
 
-// Device type matches the tabs on the profile page: 手機／平板／電視／電腦／自訂
-// name: the model, or the brand when it has no models (e.g. Windows); for 自訂 what the tester typed
-// os: the system version; may be '' for 自訂
-// brand, model: what was picked on PickDeviceForm, kept apart for the API.
-// model is '' for a brand without models (e.g. Windows), or 不限型號.
-export type Device = {
-  id: string
-  type: 'phone' | 'tablet' | 'tv' | 'computer' | 'custom'
-  name: string
-  os: string
-  brand?: string
-  model?: string
-}
-
 export const devices: Device[] = [
   { id: 'd1', type: 'phone', name: 'iPhone 15', os: 'iOS 18（18.7.11）' },
   {
@@ -105,17 +62,8 @@ export const devices: Device[] = [
   },
 ]
 
-// Projects the tester has joined. For finished projects, `due` is the end date.
-// needsAction: the tester has something to do (counted in the red badge on the 參與的專案 tab)
-export const joinedProjects: {
-  id: string
-  name: string
-  owner: string
-  due: string
-  devices: string[]
-  status: ProjectStatus
-  needsAction: boolean
-}[] = [
+// Projects the tester has joined
+export const joinedProjects: JoinedProject[] = [
   {
     id: 'p1',
     name: '電商 App 結帳回歸測試',
@@ -215,43 +163,7 @@ export function isMockJoinedProject(id: string) {
 }
 
 // Project page details for joined projects, by project id
-export const joinedProjectDetails: Record<
-  string,
-  {
-    rating: number | null // null：還沒有評價
-    reviews: number
-    // The company owner's user id, which 公司評價 needs; the mock projects have none
-    ownerId?: string
-    intro: string
-    requirements: string[]
-    place: string
-    startDate: string
-    endDate: string
-    pay: string
-    ndaDeadline?: string
-    // ISO time with the offset; only while waiting for the owner to pay
-    payDeadline?: string
-    // Only after the owner has paid
-    ownerName?: string
-    ownerEmail?: string
-    howToTest?: string
-    successCriteria?: string
-    // ISO times with the offset, each only in its own status:
-    // TESTING, DISPUTED, COMPLETED (before the first rating)
-    submitDeadline?: string
-    disputeDeadline?: string
-    rateDeadline?: string
-    // SUBMITTED, COMPLETED
-    submittedAt?: string
-    paidAt?: string
-    // A real engagement only, from the ledger once 驗收通過 has paid out
-    settlement?: { platformFee: number; payout: number; settledAt: string }
-    // 收益明細's 收款人: tester_contact for a real engagement
-    payeeName?: string
-    // 收益明細's 收款帳戶: mock projects only, as the payout account API is P1
-    payoutAccount?: Payout
-  }
-> = {
+export const joinedProjectDetails: Record<string, JoinedProjectDetail> = {
   p1: {
     rating: 4.5,
     reviews: 8,
@@ -415,41 +327,6 @@ export const joinedProjectDetails: Record<
     payDeadline: '2026-11-27T23:59:00+08:00',
   },
 }
-
-// One row of 測試結果, all filled in by the tester.
-// bugRef: the related bugs as typed by the tester, e.g. 01、03 (only when pass is false)
-// id: made when the row is added; a real engagement keeps it from the first save on
-export type ReportItem = {
-  id: string
-  title: string
-  steps: string
-  result: string
-  pass: boolean | null
-  bugRef: string
-}
-
-// 語言 uses location, original, languageIssue and suggestion;
-// every other type uses title, env and steps.
-// no: given when the bug is added; numbers of deleted bugs are never reused
-export type ReportBug = {
-  id: string
-  no: number
-  type: 'Bug' | '語言' | '建議' | '介面體驗' | '效能' | '其他'
-  title: string
-  env: string
-  steps: string
-  priority: '致命' | '嚴重' | '一般' | '輕微'
-  frequency: '每次都會發生' | '偶爾才發生' | '無法穩定重置'
-  location: string
-  original: string
-  languageIssue: '錯字' | '翻譯不自然' | '文字被截斷'
-  suggestion: string
-  files: ReportFile[]
-}
-
-// A screenshot or video on a bug. id: on a real engagement, the uploaded
-// file's id; the mock projects only have the name
-export type ReportFile = { id?: string; name: string }
 
 // Saved report drafts, by project id. A TESTING project without one starts
 // with one empty row and one empty bug.

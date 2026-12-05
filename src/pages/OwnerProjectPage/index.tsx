@@ -42,8 +42,8 @@ import {
   ownerEngagementDetails,
   ownerProjects,
   recruitCandidates,
-  type RecruitCandidate,
 } from '@/data/owner'
+import type { RecruitCandidate } from '@/types/project'
 import { Progress, type PaymentCheck } from './Progress'
 import { Recruiting } from './Recruiting'
 

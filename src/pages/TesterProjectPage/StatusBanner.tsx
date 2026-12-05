@@ -1,12 +1,8 @@
 import { Link } from 'react-router'
 import type { Dispute } from '@/api/types'
-import {
-  disputeChoiceLabels,
-  isMockJoinedProject,
-  joinedProjectDetails,
-  joinedProjects,
-  tester,
-} from '@/data/tester'
+import { isMockJoinedProject, tester } from '@/data/tester'
+import { disputeChoiceLabels } from '@/labels'
+import type { JoinedProject, JoinedProjectDetail } from '@/types/project'
 import { Countdown } from './Countdown'
 import { type Rating } from './RateDialog'
 
@@ -23,8 +19,8 @@ export function StatusBanner({
   onOpenDisputeDialog,
   onOpenRateDialog,
 }: {
-  project: (typeof joinedProjects)[number]
-  detail: (typeof joinedProjectDetails)[string]
+  project: JoinedProject
+  detail: JoinedProjectDetail
   overdue: boolean
   ndaExpired: boolean
   rateExpired: boolean

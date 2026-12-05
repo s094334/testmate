@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useBottomBar } from '@/components/BottomBar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { recommendedTesters, type RecruitCandidate } from '@/data/owner'
+import { recommendedTesters } from '@/data/owner'
+import type { RecruitCandidate } from '@/types/project'
 import { Candidates } from './Candidates'
 import { Recommended } from './Recommended'
 

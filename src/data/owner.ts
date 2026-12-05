@@ -1,10 +1,11 @@
 // Mock data shaped like the API (GET /api/auth/company and GET /api/auth/projects)
 
-import {
-  type ProjectStatus,
-  type ReportBug,
-  type ReportItem,
-} from '@/data/tester'
+import type {
+  EngagementDetails,
+  OwnerProject,
+  RecruitCandidate,
+} from '@/types/project'
+import type { ReportBug, ReportItem } from '@/types/report'
 import type { AvatarShape } from '../../shared/avatar-shapes'
 
 type Company = {
@@ -17,57 +18,6 @@ type Company = {
   industryTag: { id: string; category: 'industry'; name: string }
   address: string
 }
-
-export type OwnerProject = {
-  id: string
-  name: string
-  summary: string
-  details: { location: string; equipment: string; testPeriod: string }
-  recruitmentStatus: 'recruiting' | 'closed' | 'cancelled'
-  endsAt: string
-  // Same statuses as the tester side (the API never returns CANCELLED here)
-  engagement: {
-    id: string
-    status: ProjectStatus
-    testerName: string
-  } | null
-  createdAt: string
-}
-
-// applied: applied by themselves; noreply: invited, no answer yet; declined: the owner declined
-export type RecruitCandidate = {
-  id: string
-  // A real tester's user id, which （N 則評論） needs; the mock testers have none
-  testerId?: string
-  name: string
-  fullName: string
-  email: string
-  avatarShape: AvatarShape
-  rating: number | null // null：還沒有評價
-  reviews: number
-  city: string
-  years: string
-  devices: string[]
-  languages: string[]
-  interests: string[]
-  status: 'interest' | 'applied' | 'noreply' | 'declined'
-  invitedAt?: string
-}
-
-// The picked tester, shown unmasked on 測試進度
-export type EngagedTester = Pick<
-  RecruitCandidate,
-  | 'testerId'
-  | 'fullName'
-  | 'email'
-  | 'avatarShape'
-  | 'rating'
-  | 'reviews'
-  | 'city'
-  | 'years'
-  | 'devices'
-  | 'languages'
->
 
 export const owner: Company = {
   realName: '王大明',
@@ -305,25 +255,6 @@ export const ownerProjects: OwnerProject[] = [
 // 合作的 API 做好後移除
 export function isMockOwnerProject(id: string) {
   return ownerProjects.some((project) => project.id === id)
-}
-
-export type EngagementDetails = {
-  tester: EngagedTester
-  // PENDING_PAYMENT
-  ndaSignedAt?: string
-  // TESTING. submitDeadline is an ISO time with the offset; past it the report is overdue
-  startedAt?: string
-  submitDeadline?: string
-  // SUBMITTED. reviewDeadline is an ISO time with the offset; past it the report
-  // passes on its own. rejectionCount is how many times the owner has returned it
-  // (rejection_count); the 3rd return moves the project to DISPUTED
-  submittedAt?: string
-  reviewDeadline?: string
-  rejectionCount?: number
-  // DISPUTED. ISO time with the offset; both sides pick a result before it
-  disputeDeadline?: string
-  // COMPLETED (before the first rating). ISO time with the offset
-  rateDeadline?: string
 }
 
 // What 測試進度 shows for a project with an engagement, by project id.

@@ -10,7 +10,7 @@ import { TabletIcon } from '@/components/icons/TabletIcon'
 import { TvIcon } from '@/components/icons/TvIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { Device } from '@/data/tester'
+import type { Device } from '@/types/device'
 import type { ProjectFormValues } from '@/pages/AuthPages/fields'
 
 export function ProjectDevices({

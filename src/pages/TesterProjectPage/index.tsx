@@ -22,6 +22,7 @@ import {
   joinedProjectDetails,
   joinedProjects,
 } from '@/data/tester'
+import type { JoinedProject, JoinedProjectDetail } from '@/types/project'
 import { DisputeDialog } from './DisputeDialog'
 import { MobileActionBar } from './MobileActionBar'
 import { PayoutDialog } from './PayoutDialog'
@@ -268,8 +269,8 @@ function ProjectPage({
   savingRating = false,
   onRate,
 }: {
-  project: (typeof joinedProjects)[number]
-  detail: (typeof joinedProjectDetails)[string]
+  project: JoinedProject
+  detail: JoinedProjectDetail
   // A real engagement only. The mock projects have no environment_provided_at,
   // so they show 開始測試 as soon as they are FUNDED, and it only closes the
   // dialog; their 評價 only changes what is on screen

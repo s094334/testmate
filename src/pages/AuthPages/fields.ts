@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import type { FieldValues, Path, RegisterOptions } from 'react-hook-form'
 import { isPhone, phoneFormatMessage } from '../../../shared/phone'
 import { cityOptions } from '@/data/options'
-import type { Device } from '@/data/tester'
+import type { Device } from '@/types/device'
 import { industries } from './data'
 
 export type FieldConfig<T extends FieldValues> = {

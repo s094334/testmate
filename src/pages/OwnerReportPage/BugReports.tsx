@@ -1,5 +1,5 @@
 import { DownloadIcon } from '@/components/icons/DownloadIcon'
-import type { ReportBug } from '@/data/tester'
+import type { ReportBug } from '@/types/report'
 
 export function BugReports({ bugs }: { bugs: ReportBug[] }) {
   return (
