@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CheckIcon } from '@/components/icons/CheckIcon'
 import { ReturnIcon } from '@/components/icons/ReturnIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { RejectDisputeDialog } from './RejectDisputeDialog'
 
 export function Decision({
@@ -148,6 +149,7 @@ export function Decision({
             disabled={busy}
             className="btn btn-primary tablet:self-end min-w-40"
           >
+            {busy && <Spinner />}
             退回報告
           </button>
 

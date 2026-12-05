@@ -4,6 +4,8 @@ import { useProjects } from '@/api/projects'
 import { useTags } from '@/api/tags'
 import { SearchIcon } from '@/components/icons/SearchIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { ProjectDetail } from './ProjectDetail'
 
 export function TesterExplorePage() {
@@ -83,11 +85,17 @@ export function TesterExplorePage() {
       </search>
 
       <div className="bg-surface border-ink overflow-hidden rounded-md border">
-        {isPending && (
-          <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
-            載入中…
-          </p>
-        )}
+        {isPending &&
+          Array.from({ length: 3 }).map((_, index) => (
+            <div
+              key={index}
+              className="border-line tablet:p-6 flex flex-col gap-3 border-t p-4 first:border-t-0"
+            >
+              <Skeleton className="h-7 w-2/3 max-w-80" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-1/2" />
+            </div>
+          ))}
 
         {/* A failed refetch keeps the projects already on screen */}
         {isError && !projects && (
@@ -175,6 +183,7 @@ export function TesterExplorePage() {
           disabled={isFetchingNextPage}
           className="btn btn-secondary min-w-50 self-center"
         >
+          {isFetchingNextPage && <Spinner />}
           {isFetchingNextPage ? '載入中…' : '載入更多'}
         </button>
       )}

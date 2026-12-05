@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { BottomBar } from '@/components/BottomBar'
 import { CheckIcon } from '@/components/icons/CheckIcon'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
+import { Spinner } from '@/components/ui/spinner'
 import { ConsentText } from './ConsentText'
 import { NdaText } from './NdaText'
 
@@ -203,6 +204,7 @@ export function NdaPage({
             disabled={busy}
             className={`btn min-w-50 ${agreedNda ? 'btn-primary' : 'btn-inactive'}`}
           >
+            {busy && <Spinner />}
             同意並簽署
           </button>
         </div>
@@ -248,6 +250,7 @@ export function NdaPage({
                 disabled={busy}
                 className={`btn flex-1 px-4 ${agreedNda ? 'btn-primary' : 'btn-inactive'}`}
               >
+                {busy && <Spinner />}
                 同意並簽署
               </button>
             </div>

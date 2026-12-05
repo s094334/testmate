@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useProfile } from '@/api/profile'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { BasicInfo } from './BasicInfo'
 import { Devices } from './Devices'
@@ -19,11 +20,23 @@ export function TesterProfilePage() {
   if (!profile) {
     return (
       <div className="max-w-page tablet:px-6 desktop:gap-8 desktop:pt-12 desktop:pb-16 mx-auto flex w-full flex-col gap-6 px-4 pt-6 pb-12">
-        <div className="bg-surface border-ink rounded-md border">
-          <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
-            {isPending ? '載入中…' : '檔案載入失敗，請重新整理再試一次。'}
-          </p>
-        </div>
+        {isPending ? (
+          <div className="flex flex-col">
+            <Skeleton className="h-12 w-32 rounded-b-none" />
+            <div className="bg-surface border-ink desktop:gap-6 desktop:p-8 flex flex-col gap-5 rounded-md rounded-tl-none border px-4 py-5">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </div>
+        ) : (
+          <div className="bg-surface border-ink rounded-md border">
+            <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
+              檔案載入失敗，請重新整理再試一次。
+            </p>
+          </div>
+        )}
       </div>
     )
   }

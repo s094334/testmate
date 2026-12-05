@@ -8,6 +8,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
 
 export function ReceivedEnvDialog({
   open,
@@ -54,6 +55,7 @@ export function ReceivedEnvDialog({
               disabled={busy}
               className="btn btn-primary"
             >
+              {busy && <Spinner />}
               已收到，開始測試
             </button>
           </div>

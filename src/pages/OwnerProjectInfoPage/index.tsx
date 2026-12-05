@@ -4,6 +4,7 @@ import { useProject } from '@/api/projects'
 import { useSession } from '@/api/session'
 import { BottomBar } from '@/components/BottomBar'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export function OwnerProjectInfoPage() {
   const { id = '' } = useParams()
@@ -21,16 +22,31 @@ export function OwnerProjectInfoPage() {
           上一頁
         </Link>
 
-        <div className="bg-surface border-ink rounded-md border">
-          <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
-            {isPending
-              ? '載入中…'
-              : error instanceof ApiError &&
-                  (error.status === 404 || error.status === 400)
+        {isPending ? (
+          <>
+            <Skeleton className="h-9 w-full max-w-80" />
+            <Skeleton className="h-8 w-32" />
+            <div className="bg-surface tablet:px-8 tablet:py-7 flex flex-col gap-3 rounded-xl px-4 py-5">
+              <Skeleton className="h-7 w-16" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+            <div className="bg-surface tablet:px-8 tablet:py-7 flex flex-col gap-3 rounded-xl px-4 py-5">
+              <Skeleton className="h-7 w-16" />
+              <Skeleton className="h-5 w-1/2" />
+              <Skeleton className="h-5 w-1/3" />
+            </div>
+          </>
+        ) : (
+          <div className="bg-surface border-ink rounded-md border">
+            <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
+              {error instanceof ApiError &&
+              (error.status === 404 || error.status === 400)
                 ? '找不到這個專案。'
                 : '專案載入失敗，請重新整理再試一次。'}
-          </p>
-        </div>
+            </p>
+          </div>
+        )}
       </div>
     )
   }

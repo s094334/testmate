@@ -30,6 +30,7 @@ import type {
 } from '@/api/types'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { InfoIcon } from '@/components/icons/InfoIcon'
+import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from '@/components/ui/toast'
 import type { RecruitCandidate } from '@/types/project'
 import { Progress, type PaymentCheck } from './Progress'
@@ -78,16 +79,25 @@ export function OwnerProjectPage() {
           專案列表
         </Link>
 
-        <div className="bg-surface border-ink rounded-md border">
-          <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
-            {isPending
-              ? '載入中…'
-              : error instanceof ApiError &&
-                  (error.status === 404 || error.status === 400)
+        {isPending ? (
+          <>
+            <Skeleton className="h-9 w-full max-w-80" />
+            <div className="bg-surface tablet:px-7 tablet:py-6 flex flex-col gap-3 rounded-xl px-4 py-5">
+              <Skeleton className="h-7 w-32" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+          </>
+        ) : (
+          <div className="bg-surface border-ink rounded-md border">
+            <p className="text-ink-muted tablet:px-6 tablet:py-8 px-4 py-6">
+              {error instanceof ApiError &&
+              (error.status === 404 || error.status === 400)
                 ? '找不到這個專案。'
                 : '專案載入失敗，請重新整理再試一次。'}
-          </p>
-        </div>
+            </p>
+          </div>
+        )}
       </div>
     )
   }
@@ -141,12 +151,26 @@ export function OwnerProjectPage() {
             }
             busy={select.isPending || decline.isPending}
           />
-        ) : (
+        ) : applicationsFailed ? (
           <p className="text-ink-muted">
-            {applicationsFailed
-              ? '申請名單載入失敗，請重新整理再試一次。'
-              : '載入中…'}
+            申請名單載入失敗，請重新整理再試一次。
           </p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div
+                key={index}
+                className="bg-surface tablet:px-7 tablet:py-6 flex flex-col gap-3 rounded-xl px-4 py-5"
+              >
+                <div className="flex items-center gap-3">
+                  <Skeleton className="size-12 rounded-full" />
+                  <Skeleton className="h-6 w-32" />
+                </div>
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-5 w-1/2" />
+              </div>
+            ))}
+          </div>
         ))}
 
       {/* Past end_date, or cancelled, with nobody chosen */}
@@ -287,11 +311,26 @@ function EngagementProgress({
     }
   }
 
+  if (!engagement && isError) {
+    return (
+      <p className="text-ink-muted">測試進度載入失敗，請重新整理再試一次。</p>
+    )
+  }
+
   if (!engagement) {
     return (
-      <p className="text-ink-muted">
-        {isError ? '測試進度載入失敗，請重新整理再試一次。' : '載入中…'}
-      </p>
+      <>
+        <Skeleton className="h-8 w-32" />
+        <div className="bg-surface tablet:px-7 tablet:py-6 flex flex-col gap-3 rounded-xl px-4 py-5">
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-12 rounded-full" />
+            <Skeleton className="h-6 w-32" />
+          </div>
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-5 w-1/2" />
+          <Skeleton className="h-5 w-3/5" />
+        </div>
+      </>
     )
   }
 
