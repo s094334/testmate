@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import {
@@ -10,54 +10,8 @@ import {
 } from '@/api/engagements'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { toast } from '@/components/ui/toast'
-import {
-  joinedProjectDetails,
-  joinedProjects,
-  reportDrafts,
-} from '@/data/tester'
 import { bodyOf, draftOf } from './codes'
 import { ReportPage } from './ReportPage'
-
-// The mock projects, /tester/projects/:id/report
-export function TesterReportPage() {
-  const { id = '' } = useParams()
-  const project = joinedProjects.find((joined) => joined.id === id)
-  const detail = joinedProjectDetails[id]
-  const draft = reportDrafts[id]
-  const [savedAt, setSavedAt] = useState(draft?.savedAt ?? '')
-  const [now] = useState(() => Date.now())
-
-  if (!project || !detail) return <Navigate to="/tester" replace />
-  if (
-    project.status !== 'TESTING' ||
-    (detail.submitDeadline && new Date(detail.submitDeadline).getTime() < now)
-  ) {
-    return <Navigate to={`/tester/projects/${id}`} replace />
-  }
-
-  return (
-    <ReportPage
-      projectPath={`/tester/projects/${id}`}
-      projectName={project.name}
-      ownerName={project.owner}
-      deadline={detail.submitDeadline ?? null}
-      rejectionReason={null}
-      draft={
-        draft && {
-          ...draft,
-          nextBugNo: Math.max(0, ...draft.bugs.map((bug) => bug.no)) + 1,
-        }
-      }
-      savedAt={savedAt}
-      saving={false}
-      onSave={() => {
-        setSavedAt(savedTimeOf(new Date()))
-      }}
-      onSubmit={async () => true}
-      upload={async (file) => ({ name: file.name })}
-    />
-  )
-}
 
 // 2026/11/21 17:20, Taiwan time. hourCycle rather than hour12: false, which
 // some browsers show as 24:05 just after midnight
@@ -73,7 +27,7 @@ function savedTimeOf(date: Date) {
   })
 }
 
-// A real engagement, /tester/engagements/:id/report. 繳交測試報告 saves the
+// /tester/engagements/:id/report. 繳交測試報告 saves the
 // draft first, as API.md 35 sends the draft as last saved
 export function TesterEngagementReportPage() {
   const { id = '' } = useParams()

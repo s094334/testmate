@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import {
   useChooseDispute,
@@ -17,11 +17,6 @@ import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { StarIcon } from '@/components/icons/StarIcon'
 import { WarningIcon } from '@/components/icons/WarningIcon'
 import { toast } from '@/components/ui/toast'
-import {
-  isMockJoinedProject,
-  joinedProjectDetails,
-  joinedProjects,
-} from '@/data/tester'
 import type { JoinedProject, JoinedProjectDetail } from '@/types/project'
 import { DisputeDialog } from './DisputeDialog'
 import { MobileActionBar } from './MobileActionBar'
@@ -31,18 +26,7 @@ import { RateDialog, type Rating } from './RateDialog'
 import { ReceivedEnvDialog } from './ReceivedEnvDialog'
 import { StatusBanner } from './StatusBanner'
 
-// The mock projects, /tester/projects/:id
-export function TesterProjectPage() {
-  const { id = '' } = useParams()
-  const project = joinedProjects.find((joined) => joined.id === id)
-  const detail = joinedProjectDetails[id]
-
-  if (!project || !detail) return <Navigate to="/tester" replace />
-
-  return <ProjectPage project={project} detail={detail} />
-}
-
-// A real engagement, /tester/engagements/:id. The project's public fields
+// /tester/engagements/:id. The project's public fields
 // (簡介, 地點, 測試期間, the company's rating) come from GET /api/projects/{id}
 export function TesterEngagementPage() {
   const { id = '' } = useParams()
@@ -85,7 +69,7 @@ export function TesterEngagementPage() {
 
   return (
     <ProjectPage
-      {...mockShapeOf(engagement, projectQuery.data, dispute)}
+      {...pageDataOf(engagement, projectQuery.data, dispute)}
       waitingForEnvironment={!engagement.environment_provided_at}
       starting={start.isPending}
       onStart={async () => {
@@ -141,7 +125,7 @@ export function TesterEngagementPage() {
           sending.current = false
         }
       }}
-      savedRating={
+      rating={
         engagement.my_rating && engagement.rating_due_at
           ? {
               stars: engagement.my_rating.score,
@@ -188,8 +172,8 @@ export function TesterEngagementPage() {
   )
 }
 
-// The engagement in the shape the mock projects have, so both use one page
-function mockShapeOf(
+// The engagement and its project in the shape ProjectPage takes
+function pageDataOf(
   engagement: Engagement,
   project: Project,
   dispute: Dispute | undefined
@@ -259,50 +243,43 @@ function mockShapeOf(
 function ProjectPage({
   project,
   detail,
-  waitingForEnvironment = false,
-  starting = false,
+  waitingForEnvironment,
+  starting,
   onStart,
   dispute,
-  choosingDispute = false,
+  choosingDispute,
   onChooseDispute,
-  savedRating,
-  savingRating = false,
+  rating,
+  savingRating,
   onRate,
 }: {
   project: JoinedProject
   detail: JoinedProjectDetail
-  // A real engagement only. The mock projects have no environment_provided_at,
-  // so they show 開始測試 as soon as they are FUNDED, and it only closes the
-  // dialog; their 評價 only changes what is on screen
-  waitingForEnvironment?: boolean
-  starting?: boolean
-  onStart?: () => Promise<void>
-  // Their 爭議處理 only closes the dialog
-  dispute?: Dispute
-  choosingDispute?: boolean
-  onChooseDispute?: (choice: DisputeChoice) => Promise<void>
-  savedRating?: Rating | null
-  savingRating?: boolean
-  onRate?: (rating: Rating) => Promise<void>
+  waitingForEnvironment: boolean
+  starting: boolean
+  onStart: () => Promise<void>
+  dispute: Dispute | undefined
+  choosingDispute: boolean
+  onChooseDispute: (choice: DisputeChoice) => Promise<void>
+  rating: Rating | null
+  savingRating: boolean
+  onRate: (rating: Rating) => Promise<void>
 }) {
   const [envDialogOpen, setEnvDialogOpen] = useState(false)
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false)
   const [rateDialogOpen, setRateDialogOpen] = useState(false)
   const [reviewsDialogOpen, setReviewsDialogOpen] = useState(false)
   const [payoutDialogOpen, setPayoutDialogOpen] = useState(false)
-  const [ratingOnScreen, setRatingOnScreen] = useState<Rating | null>(null)
-  const rating = savedRating ?? ratingOnScreen
   const [now] = useState(() => Date.now())
 
   const overdue =
     project.status === 'TESTING' &&
     !!detail.submitDeadline &&
     new Date(detail.submitDeadline).getTime() < now
-  // A real engagement only: past nda_due_at it stays PENDING_NDA until the
-  // deadline job that cancels it exists, and signing answers 409
+  // Past nda_due_at it stays PENDING_NDA until the deadline job that cancels
+  // it exists, and signing answers 409
   const ndaExpired =
     project.status === 'PENDING_NDA' &&
-    !isMockJoinedProject(project.id) &&
     !!detail.ndaDeadline &&
     new Date(detail.ndaDeadline).getTime() <= now
   const rateExpired =
@@ -390,7 +367,7 @@ function ProjectPage({
           ownerEmail={detail.ownerEmail}
           busy={starting}
           onStart={async () => {
-            await onStart?.()
+            await onStart()
             setEnvDialogOpen(false)
           }}
         />
@@ -420,10 +397,7 @@ function ProjectPage({
             rateDeadline={detail.rateDeadline}
             saved={rating}
             busy={savingRating}
-            onSave={async (saved) => {
-              if (onRate) await onRate(saved)
-              else setRatingOnScreen(saved)
-            }}
+            onSave={onRate}
           />
         )}
       {detail.settlement && detail.payeeName && (

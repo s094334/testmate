@@ -11,57 +11,15 @@ import { useProject } from '@/api/projects'
 import { useSession } from '@/api/session'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { toast } from '@/components/ui/toast'
-import {
-  isMockOwnerProject,
-  ownerEngagementDetails,
-  ownerProjects,
-  ownerReports,
-} from '@/data/owner'
 import { contentOf } from '@/pages/TesterReportPage/codes'
 import { Decision } from './Decision'
 import { ReportPage } from './ReportPage'
 
+// /owner/projects/:id/report: 查看報告 on 測試進度 links with the project
+// id. The owner reads the latest submission (API.md 28); 通過 and 退回 send
+// API.md 36 and 37
 export function OwnerReportPage() {
   const { id = '' } = useParams()
-
-  return isMockOwnerProject(id) ? <MockReport id={id} /> : <ApiReport id={id} />
-}
-
-function MockReport({ id }: { id: string }) {
-  const project = ownerProjects.find((owned) => owned.id === id)
-  const details = ownerEngagementDetails[id]
-  const report = ownerReports[id]
-
-  if (!project || !details) return <Navigate to="/owner" replace />
-  if (project.engagement?.status !== 'SUBMITTED' || !report) {
-    return <Navigate to={`/owner/projects/${id}`} replace />
-  }
-
-  return (
-    <ReportPage
-      projectId={id}
-      projectName={project.name}
-      tester={{
-        name: details.tester.fullName,
-        avatarShape: details.tester.avatarShape,
-      }}
-      submittedAt={details.submittedAt ?? ''}
-      reviewDeadline={details.reviewDeadline ?? null}
-      report={report}
-    >
-      <Decision
-        projectId={id}
-        testerName={details.tester.fullName}
-        thirdRejection={details.rejectionCount === 2}
-      />
-    </ReportPage>
-  )
-}
-
-// A real engagement, at the same /owner/projects/:id/report: 查看報告 on
-// 測試進度 links with the project id. The owner reads the latest submission
-// (API.md 28); 通過 and 退回 send API.md 36 and 37
-function ApiReport({ id }: { id: string }) {
   const projectQuery = useProject(id)
   const { data: user } = useSession()
   const engagementId = projectQuery.data?.engagement?.id ?? ''

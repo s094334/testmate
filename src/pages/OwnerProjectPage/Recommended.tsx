@@ -8,10 +8,12 @@ export function Recommended({
   recommended,
   pendingInvite,
   onInvite,
+  onRefresh,
 }: {
-  recommended: (typeof recommendedTesters)[string]
+  recommended: typeof recommendedTesters
   pendingInvite: RecruitCandidate | undefined
-  onInvite: (tester: (typeof recommendedTesters)[string][number]) => void
+  onInvite: (tester: (typeof recommendedTesters)[number]) => void
+  onRefresh: () => void
 }) {
   return (
     <>
@@ -22,6 +24,7 @@ export function Recommended({
         <div className="flex items-center gap-1">
           <button
             type="button"
+            onClick={onRefresh}
             className="border-ink bg-surface text-ink inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3.5 font-bold transition-shadow duration-150 ease-out hover:shadow-[inset_0_0_0_1px_var(--color-ink)]"
           >
             <RefreshIcon />

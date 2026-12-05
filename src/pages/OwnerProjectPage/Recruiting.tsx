@@ -7,28 +7,21 @@ import { Candidates } from './Candidates'
 import { Recommended } from './Recommended'
 
 export function Recruiting({
-  projectId,
-  candidates: initialCandidates,
+  candidates,
   onChoose,
   onDecline,
   busy,
 }: {
-  projectId: string
   candidates: RecruitCandidate[]
   onChoose: (candidate: RecruitCandidate) => void | Promise<void>
-  // A real project's 婉拒 goes to the server, which sends the list again.
-  // Without it, as on the mock projects, 婉拒 only changes this page
-  onDecline?: (candidate: RecruitCandidate) => Promise<void>
+  onDecline: (candidate: RecruitCandidate) => Promise<void>
   busy?: boolean
 }) {
   const [tab, setTab] = useState('candidates')
-  const [candidates, setCandidates] = useState(initialCandidates)
-  const [recommended, setRecommended] = useState(
-    recommendedTesters[projectId] ?? []
-  )
-  const pendingInvite = candidates.find(
-    (candidate) => candidate.status === 'noreply'
-  )
+  // 推薦 QA is mock data: 邀請 only adds the tester on this page, and
+  // reloading the page drops them
+  const [invited, setInvited] = useState<RecruitCandidate>()
+  const [batch, setBatch] = useState(0)
   const tabBar = useBottomBar()
 
   return (
@@ -46,11 +39,8 @@ export function Recruiting({
           >
             邀請與申請
           </TabsTrigger>
-          {/* Hidden until GET /api/projects/{id}/recommendations exists; remove
-              `hidden` to bring 推薦 QA back. Its panel cannot open without the tab */}
           <TabsTrigger
             value="recommended"
-            hidden
             className="bg-page text-ink data-active:bg-role-soft data-active:text-role tablet:flex-none tablet:h-12 tablet:min-h-0 tablet:rounded-none tablet:rounded-t-md tablet:border tablet:border-b-0 tablet:border-transparent tablet:bg-transparent tablet:px-4 tablet:text-[18px] tablet:font-medium tablet:text-ink-subtle tablet:data-active:border-ink tablet:data-active:bg-surface tablet:data-active:text-ink desktop:px-6 desktop:text-[20px] flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-3 transition-colors duration-150 ease-out data-active:font-bold"
           >
             推薦 QA
@@ -62,18 +52,8 @@ export function Recruiting({
         >
           <TabsContent value="candidates">
             <Candidates
-              candidates={onDecline ? initialCandidates : candidates}
-              onDecline={
-                onDecline ??
-                ((candidate) =>
-                  setCandidates(
-                    candidates.map((other) =>
-                      other.id === candidate.id
-                        ? { ...other, status: 'declined' }
-                        : other
-                    )
-                  ))
-              }
+              candidates={invited ? [...candidates, invited] : candidates}
+              onDecline={onDecline}
               onChoose={onChoose}
               busy={busy}
             />
@@ -81,14 +61,16 @@ export function Recruiting({
 
           <TabsContent value="recommended">
             <Recommended
-              recommended={recommended}
-              pendingInvite={pendingInvite}
-              onInvite={(tester) => {
-                setCandidates([...candidates, { ...tester, status: 'noreply' }])
-                setRecommended(
-                  recommended.filter((other) => other.id !== tester.id)
-                )
-              }}
+              recommended={recommendedTesters
+                .slice(batch * 3, batch * 3 + 3)
+                .filter((tester) => tester.id !== invited?.id)}
+              pendingInvite={invited}
+              onInvite={(tester) =>
+                setInvited({ ...tester, status: 'noreply' })
+              }
+              onRefresh={() =>
+                setBatch((batch + 1) % Math.ceil(recommendedTesters.length / 3))
+              }
             />
           </TabsContent>
         </div>
