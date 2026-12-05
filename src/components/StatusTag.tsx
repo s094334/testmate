@@ -1,4 +1,12 @@
+import { CardIcon } from '@/components/icons/CardIcon'
+import { CheckIcon } from '@/components/icons/CheckIcon'
+import { ClockIcon } from '@/components/icons/ClockIcon'
+import { CrossIcon } from '@/components/icons/CrossIcon'
 import { ExclamationIcon } from '@/components/icons/ExclamationIcon'
+import { LockIcon } from '@/components/icons/LockIcon'
+import { MinusCircleIcon } from '@/components/icons/MinusCircleIcon'
+import { PenIcon } from '@/components/icons/PenIcon'
+import { WarningIcon } from '@/components/icons/WarningIcon'
 import { statusLabels } from '@/labels'
 import type { ProjectStatus } from '@/types/project'
 
@@ -25,6 +33,21 @@ export function StatusTag({
         }[status]
       }`}
     >
+      <span className="flex translate-y-px">
+        {
+          {
+            PENDING_NDA: <PenIcon />,
+            PENDING_PAYMENT: <CardIcon />,
+            FUNDED: <LockIcon />,
+            TESTING: <MinusCircleIcon className="size-4" />,
+            SUBMITTED: <ClockIcon />,
+            DISPUTED: <WarningIcon />,
+            COMPLETED: <CheckIcon />,
+            CANCELLED: <CrossIcon />,
+            REFUNDED: <CrossIcon />,
+          }[status]
+        }
+      </span>
       {statusLabels[status]}
 
       {needsAction && (
