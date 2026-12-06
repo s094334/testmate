@@ -51,17 +51,23 @@ export function TestResults({
                 <span className="font-num text-ink-subtle text-[20px] font-semibold">
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <b className="desktop:text-base text-[18px]">{item.title}</b>
+                <b className="desktop:text-base desktop:pt-1 text-[18px] wrap-anywhere">
+                  {item.title}
+                </b>
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="desktop:pt-1 flex flex-col gap-0.5">
                 <span className="text-ink-subtle desktop:sr-only">
                   詳細步驟
                 </span>
-                <span className="whitespace-pre-line">{item.steps}</span>
+                <span className="whitespace-pre-line wrap-anywhere">
+                  {item.steps}
+                </span>
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="desktop:pt-1 flex flex-col gap-0.5">
                 <span className="text-ink-subtle desktop:sr-only">結果</span>
-                <span className="whitespace-pre-line">{item.result}</span>
+                <span className="whitespace-pre-line wrap-anywhere">
+                  {item.result}
+                </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {item.pass && (
