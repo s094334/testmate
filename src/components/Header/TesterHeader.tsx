@@ -98,7 +98,27 @@ export function TesterHeader() {
                 搜尋專案
               </span>
             </DropdownMenuItem>
-            <DropdownMenuSeparator className="bg-line tablet:hidden mx-0 my-2" />
+            <DropdownMenuItem
+              render={<Link to="/about" />}
+              className="focus:bg-platform-soft min-h-12 rounded-none px-4 text-base"
+            >
+              <span
+                className={`py-2 ${pathname === '/about' ? 'font-bold shadow-[inset_0_-2px_0_var(--color-role)]' : ''}`}
+              >
+                關於測試咖
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              render={<Link to="/roadmap" />}
+              className="focus:bg-platform-soft min-h-12 rounded-none px-4 text-base"
+            >
+              <span
+                className={`py-2 ${pathname === '/roadmap' ? 'font-bold shadow-[inset_0_-2px_0_var(--color-role)]' : ''}`}
+              >
+                未來規劃
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="bg-line mx-0 my-2" />
 
             <DropdownMenuItem
               onClick={() => logout.mutate()}
