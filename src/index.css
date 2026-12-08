@@ -148,6 +148,12 @@
     outline-offset: 2px;
   }
 
+  /* Tabs are buttons, which Tailwind v4 gives the default cursor.
+   * The selected one stays default: clicking it changes nothing. */
+  [data-slot='tabs-trigger']:not([data-active], [data-disabled]) {
+    cursor: pointer;
+  }
+
   /* Native select: custom chevron, 12px from the right edge.
    * The SVG stroke can't read CSS variables; #4a4945 is --color-ink-muted. */
   select:not([multiple]):not([size]) {
