@@ -97,7 +97,7 @@ export function DisputeDialog({
                 <span className="flex flex-col">
                   <b className="text-[18px]">繼續進行</b>
                   <span className="text-ink-muted">
-                    回到「測試中」，修改後重新提交報告
+                    回到「測試中」，修改後重新提交測試報告
                   </span>
                 </span>
               </label>
@@ -114,7 +114,7 @@ export function DisputeDialog({
                 <span className="flex flex-col">
                   <b className="text-[18px]">已完成</b>
                   <span className="text-ink-muted">
-                    負責人接受目前的報告，撥款給你
+                    負責人接受目前的測試報告，將扣除平台費撥款到帳戶中
                   </span>
                 </span>
               </label>
@@ -131,7 +131,7 @@ export function DisputeDialog({
                 <span className="flex flex-col">
                   <b className="text-[18px]">結束專案</b>
                   <span className="text-ink-muted">
-                    不再繼續，報酬全額退回負責人
+                    不再繼續測試，報酬將全額退還給負責人
                   </span>
                 </span>
               </label>

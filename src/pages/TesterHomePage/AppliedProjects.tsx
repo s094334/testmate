@@ -46,7 +46,7 @@ export function AppliedProjects() {
         <Link
           key={application.id}
           to={`/projects?id=${application.project.id}`}
-          className="border-line -outline-offset-2 desktop:gap-x-6 desktop:px-6 desktop:py-[22px] desktop:hover:bg-role-soft grid grid-cols-[1fr_auto] items-start gap-3 border-b p-4 transition-colors duration-150 ease-out"
+          className="group/row border-line -outline-offset-2 desktop:gap-x-6 desktop:px-6 desktop:py-[22px] desktop:hover:bg-role-soft grid grid-cols-[1fr_auto] items-start gap-3 border-b p-4 transition-colors duration-150 ease-out"
         >
           <h3 className="desktop:text-[20px] min-w-0 text-[18px] leading-[1.4] font-bold">
             {application.project.name}
@@ -69,7 +69,7 @@ export function AppliedProjects() {
           </p>
           <div className="desktop:col-span-1 col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2">
             {application.project.devices.length === 0 && (
-              <span className="bg-tester-soft text-tester-text rounded-[4px] px-3 font-bold">
+              <span className="bg-tester-soft text-tester-text desktop:group-hover/row:bg-surface rounded-[4px] px-3 font-bold transition-colors duration-150 ease-out">
                 不限裝置
               </span>
             )}
@@ -82,7 +82,7 @@ export function AppliedProjects() {
             ].map((name) => (
               <span
                 key={name}
-                className="bg-tester-soft text-tester-text rounded-[4px] px-3 font-bold"
+                className="bg-tester-soft text-tester-text desktop:group-hover/row:bg-surface rounded-[4px] px-3 font-bold transition-colors duration-150 ease-out"
               >
                 {name}
               </span>
