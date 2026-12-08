@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import {
   check,
   integer,
@@ -21,10 +22,13 @@ export const users = sqliteTable(
     role: text('role', { enum: roles }).notNull(),
     // Picked at random at signup. No check constraint: adding one rebuilds the table,
     // and on D1 dropping the old users table cascades to every profile and session.
-    // The default only fills accounts made before this column existed.
+    // The default only filled accounts made before this column existed.
+    // 'sparkle' is no longer a shape (0010 moved those accounts to heart),
+    // but changing a default also rebuilds the table, so the old one stays
+    // as written SQL. Signup always sets a shape, so it is never used.
     avatarShape: text('avatar_shape', { enum: avatarShapes })
       .notNull()
-      .default('sparkle'),
+      .default(sql`'sparkle'`),
     createdAt: timestamp('created_at')
       .notNull()
       .$defaultFn(() => new Date()),
