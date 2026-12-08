@@ -3,13 +3,13 @@
 export const avatarShapes = [
   'scallop',
   'burst',
-  'sparkle',
+  'heart',
   'clover',
-  'asterisk',
-  'seal',
+  'bolt',
+  'bow',
   'leaf',
   'halves',
-  'octastar',
+  'moon',
   'petals',
 ] as const
 

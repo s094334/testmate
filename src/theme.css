@@ -43,18 +43,20 @@
   --color-on-role: var(--color-surface);
 
   /* ── Color: fixed roles ──
-   * Use to mark who someone is (role tags, avatar rings, timelines).
+   * Use to mark who someone is (role tags, avatars, timelines).
    * The bright base color (no suffix) is only ~2:1 on white: decoration only,
    * never for text or under white text. Buttons and links use -strong. */
   --color-owner: #14ccde;
   --color-owner-strong: #0e7c8a;
   --color-owner-text: #0b6672;
   --color-owner-soft: #f0fbfc;
+  --color-owner-avatar: #d6f4f8;
 
   --color-tester: #96d962;
   --color-tester-strong: #3f7f22;
   --color-tester-text: #346b1b;
   --color-tester-soft: #eef8e6;
+  --color-tester-avatar: #e4f4d8;
 
   --color-platform: #9a9a93;
   --color-platform-strong: #5c5c57;
