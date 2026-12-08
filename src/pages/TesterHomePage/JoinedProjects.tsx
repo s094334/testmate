@@ -49,7 +49,7 @@ export function JoinedProjects() {
         <Link
           key={engagement.id}
           to={`/tester/engagements/${engagement.id}`}
-          className="border-line -outline-offset-2 desktop:gap-x-6 desktop:px-6 desktop:py-[22px] desktop:hover:bg-role-soft grid grid-cols-[1fr_auto] items-start gap-3 border-b p-4 transition-colors duration-150 ease-out"
+          className="group/row border-line -outline-offset-2 desktop:gap-x-6 desktop:px-6 desktop:py-[22px] desktop:hover:bg-role-soft grid grid-cols-[1fr_auto] items-start gap-3 border-b p-4 transition-colors duration-150 ease-out"
         >
           <h3 className="desktop:text-[20px] min-w-0 text-[18px] leading-[1.4] font-bold">
             {engagement.project.name}
@@ -65,7 +65,7 @@ export function JoinedProjects() {
           <div className="desktop:col-span-1 col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* The same tags as the 搜尋專案 list */}
             {engagement.project.devices.length === 0 && (
-              <span className="bg-tester-soft text-tester-text rounded-[4px] px-3 font-bold">
+              <span className="bg-tester-soft text-tester-text desktop:group-hover/row:bg-surface rounded-[4px] px-3 font-bold transition-colors duration-150 ease-out">
                 不限裝置
               </span>
             )}
@@ -78,7 +78,7 @@ export function JoinedProjects() {
             ].map((name) => (
               <span
                 key={name}
-                className="bg-tester-soft text-tester-text rounded-[4px] px-3 font-bold"
+                className="bg-tester-soft text-tester-text desktop:group-hover/row:bg-surface rounded-[4px] px-3 font-bold transition-colors duration-150 ease-out"
               >
                 {name}
               </span>
