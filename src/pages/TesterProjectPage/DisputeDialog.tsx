@@ -131,7 +131,7 @@ export function DisputeDialog({
                 <span className="flex flex-col">
                   <b className="text-[18px]">結束專案</b>
                   <span className="text-ink-muted">
-                    不再繼續，報酬將全額退還給負責人
+                    不再繼續測試，報酬將全額退還給負責人
                   </span>
                 </span>
               </label>

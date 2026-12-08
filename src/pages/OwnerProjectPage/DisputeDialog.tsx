@@ -127,7 +127,7 @@ export function DisputeDialog({
                 <span className="flex flex-col">
                   <b className="text-[18px]">結束專案</b>
                   <span className="text-ink-muted">
-                    不接受測試報告，後續平台將全額退還到原付款的帳戶
+                    不接受測試報告，後續平台將通知付款銀行端自動刷退
                   </span>
                 </span>
               </label>
