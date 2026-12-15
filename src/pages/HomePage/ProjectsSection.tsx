@@ -52,7 +52,7 @@ export function ProjectsSection() {
           {projects?.map((project) => (
             <article
               key={project.id}
-              className="bg-surface border-ink tablet:flex-auto flex flex-[0_0_296px] snap-start flex-col gap-4 rounded-md border p-6"
+              className="bg-surface border-ink tablet:flex-auto flex min-w-0 flex-[0_0_296px] snap-start flex-col gap-4 rounded-md border p-6"
             >
               <span className="bg-platform-soft text-platform-strong inline-flex items-center gap-1 self-start rounded-[4px] px-3 py-0.5 font-bold">
                 <MinusCircleIcon />
