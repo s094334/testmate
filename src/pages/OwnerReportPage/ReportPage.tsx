@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import type { EngagementStatus } from '@/api/types'
 import { Avatar } from '@/components/Avatar'
+import { CheckIcon } from '@/components/icons/CheckIcon'
 import { ChevronDownIcon } from '@/components/icons/ChevronDownIcon'
 import { ClockIcon } from '@/components/icons/ClockIcon'
+import { WarningIcon } from '@/components/icons/WarningIcon'
 import type { ReportBug, ReportItem } from '@/types/report'
 import { Countdown } from '@/pages/TesterProjectPage/Countdown'
 import type { AvatarShape } from '../../../shared/avatar-shapes'
@@ -15,6 +18,7 @@ export function ReportPage({
   projectName,
   tester,
   submittedAt,
+  status,
   reviewDeadline,
   report,
   children,
@@ -23,6 +27,7 @@ export function ReportPage({
   projectName: string
   tester: { name: string; avatarShape: AvatarShape }
   submittedAt: string
+  status: EngagementStatus
   reviewDeadline: string | null
   report: { env: string; items: ReportItem[]; bugs: ReportBug[] }
   children?: ReactNode
@@ -45,10 +50,22 @@ export function ReportPage({
             <b className="text-[18px]">{tester.name}</b>
           </span>
           <span className="text-ink-subtle">提交 {submittedAt}</span>
-          <span className="bg-status-pending-bg text-status-pending-text inline-flex items-center gap-1.5 rounded-[4px] px-3 py-0.5 font-bold whitespace-nowrap">
-            <ClockIcon />
-            待驗收
-          </span>
+          {status === 'COMPLETED' ? (
+            <span className="border-ink bg-surface text-ink inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-0.5 font-bold whitespace-nowrap">
+              <CheckIcon />
+              已完成
+            </span>
+          ) : status === 'DISPUTED' ? (
+            <span className="bg-status-dispute-bg text-status-dispute-text inline-flex items-center gap-1.5 rounded-[4px] px-3 py-0.5 font-bold whitespace-nowrap">
+              <WarningIcon />
+              爭議處理中
+            </span>
+          ) : (
+            <span className="bg-status-pending-bg text-status-pending-text inline-flex items-center gap-1.5 rounded-[4px] px-3 py-0.5 font-bold whitespace-nowrap">
+              <ClockIcon />
+              待驗收
+            </span>
+          )}
         </div>
       </div>
 
