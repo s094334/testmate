@@ -132,32 +132,60 @@ export function Progress({
       )}
 
       {overdue && deadline && (
-        <div className="bg-status-dispute-bg flex gap-2.5 rounded-md px-5 py-4">
-          <ClockIcon className="text-status-dispute-text mt-[3px] size-5 flex-none" />
-          <p className="flex flex-col">
-            <b className="text-status-dispute-text">
-              報告已逾期{' '}
-              {Math.max(1, Math.ceil((now - deadline.getTime()) / 86400000))}{' '}
-              天（期限 {deadline.getFullYear()}/
-              {String(deadline.getMonth() + 1).padStart(2, '0')}/
-              {String(deadline.getDate()).padStart(2, '0')}）
-            </b>
-            請決定是否延後 3 天，或選擇不延後取消專案。
-          </p>
+        <div className="bg-status-dispute-bg tablet:flex-row tablet:items-center tablet:justify-between flex flex-col gap-x-6 gap-y-3 rounded-md px-5 py-4">
+          <div className="flex min-w-0 gap-2.5">
+            <ClockIcon className="text-status-dispute-text mt-[3px] size-5 flex-none" />
+            <p className="flex flex-col">
+              <b className="text-status-dispute-text">
+                報告已逾期{' '}
+                {Math.max(1, Math.ceil((now - deadline.getTime()) / 86400000))}{' '}
+                天（期限 {deadline.getFullYear()}/
+                {String(deadline.getMonth() + 1).padStart(2, '0')}/
+                {String(deadline.getDate()).padStart(2, '0')}）
+              </b>
+              請決定是否延後 3 天，或選擇不延後取消專案。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOverdueDialogOpen(true)}
+            className="btn border-status-dispute-text bg-status-dispute-text text-surface tablet:ml-0 tablet:self-auto ml-7.5 flex-none self-start"
+          >
+            處理逾期
+          </button>
         </div>
       )}
 
       {status === 'DISPUTED' && (
-        <div className="bg-status-dispute-bg flex gap-2.5 rounded-md px-5 py-4">
-          <WarningIcon className="text-status-dispute-text mt-[3px] size-5 flex-none" />
-          <p className="flex flex-col">
-            <b className="text-status-dispute-text">驗收結果有爭議</b>
-            {!dispute?.my_choice
-              ? `請和${tester.fullName}協商後，回到平台選擇結果。`
-              : dispute.counterpart_choice
-                ? '雙方的選擇不同，期限到時會照「未達成一致」處理。'
-                : `你已選擇「${disputeChoiceLabels[dispute.my_choice]}」，等測試人員選擇。`}
-          </p>
+        <div className="bg-status-dispute-bg tablet:flex-row tablet:items-center tablet:justify-between flex flex-col gap-x-6 gap-y-3 rounded-md px-5 py-4">
+          <div className="flex min-w-0 gap-2.5">
+            <WarningIcon className="text-status-dispute-text mt-[3px] size-5 flex-none" />
+            <p className="flex flex-col">
+              <b className="text-status-dispute-text">驗收結果有爭議</b>
+              {!dispute?.my_choice
+                ? `請和${tester.fullName}協商後，回到平台選擇結果。`
+                : dispute.counterpart_choice
+                  ? '雙方的選擇不同，期限到時會照「未達成一致」處理。'
+                  : `你已選擇「${disputeChoiceLabels[dispute.my_choice]}」，等測試人員選擇。`}
+            </p>
+          </div>
+          <div className="tablet:flex-row tablet:items-center tablet:pl-0 flex flex-none flex-col items-start gap-x-4 gap-y-3 pl-7.5">
+            {details.disputeDeadline && (
+              <Countdown
+                label="選擇期限"
+                deadline={details.disputeDeadline}
+                urgent
+                className="text-ink-subtle tablet:items-end tablet:text-right flex flex-col"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setDisputeDialogOpen(true)}
+              className="btn border-status-dispute-text bg-status-dispute-text text-surface"
+            >
+              爭議處理
+            </button>
+          </div>
         </div>
       )}
 
@@ -223,7 +251,7 @@ export function Progress({
           </dl>
         </div>
 
-        <div className="tablet:items-end tablet:max-w-90 flex flex-none flex-col gap-2.5">
+        <div className="tablet:items-end tablet:max-w-90 flex flex-none flex-col gap-2.5 empty:hidden">
           {/* Hidden, not disabled, while 付款確認中: a gray 付款 reads as
               one more payment to make once it turns back on */}
           {status === 'PENDING_PAYMENT' && paymentCheck !== 'checking' && (
@@ -253,24 +281,6 @@ export function Progress({
               已提供測試環境
             </button>
           )}
-          {overdue && (
-            <button
-              type="button"
-              onClick={() => setOverdueDialogOpen(true)}
-              className="btn border-status-dispute-text bg-status-dispute-text text-surface"
-            >
-              處理逾期
-            </button>
-          )}
-          {status === 'DISPUTED' && (
-            <button
-              type="button"
-              onClick={() => setDisputeDialogOpen(true)}
-              className="btn border-status-dispute-text bg-status-dispute-text text-surface"
-            >
-              爭議處理
-            </button>
-          )}
           {status === 'SUBMITTED' && (
             <Link
               to={`/owner/projects/${project.id}/report`}
@@ -290,6 +300,14 @@ export function Progress({
                 {rating ? '編輯評價' : '評價'}
               </button>
             )}
+          {(status === 'COMPLETED' || status === 'DISPUTED') && (
+            <Link
+              to={`/owner/projects/${project.id}/report`}
+              className="btn btn-secondary"
+            >
+              查看報告
+            </Link>
+          )}
 
           {status === 'PENDING_NDA' && (
             <p className="text-ink-subtle tablet:text-right">
@@ -313,19 +331,6 @@ export function Progress({
             <p className="text-ink-subtle tablet:text-right">
               {details.startedAt} 開始測試
             </p>
-          )}
-          {status === 'SUBMITTED' && (
-            <p className="text-ink-subtle tablet:text-right">
-              {details.submittedAt} 已提交報告
-            </p>
-          )}
-          {status === 'DISPUTED' && details.disputeDeadline && (
-            <Countdown
-              label="選擇期限"
-              deadline={details.disputeDeadline}
-              urgent
-              className="text-ink-subtle tablet:items-end tablet:text-right flex flex-col"
-            />
           )}
           {status === 'COMPLETED' && !rating && details.rateDeadline && (
             <Countdown
