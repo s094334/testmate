@@ -106,11 +106,13 @@ export function OwnerReportPage() {
     )
   }
 
-  // Not SUBMITTED (yet, or any more). Not after 通過 or 退回 from here
-  // either: the page shows 已通過驗收 or 已退回報告 while the engagement
-  // read again has moved on
+  // Not submitted yet, or sent back to 測試中. COMPLETED and DISPUTED open
+  // read-only. Not after 通過 or 退回 from here either: the page shows
+  // 已通過驗收 or 已退回報告 while the engagement read again has moved on
   if (
     (engagement.status !== 'SUBMITTED' &&
+      engagement.status !== 'COMPLETED' &&
+      engagement.status !== 'DISPUTED' &&
       !approve.isPending &&
       !reject.isPending &&
       !approve.data &&
@@ -137,19 +139,29 @@ export function OwnerReportPage() {
         month: '2-digit',
         day: '2-digit',
       })}
-      reviewDeadline={engagement.review_due_at}
+      status={engagement.status}
+      reviewDeadline={
+        engagement.status === 'SUBMITTED' ? engagement.review_due_at : null
+      }
       report={contentOf(report)}
     >
-      <Decision
-        projectId={id}
-        testerName={testerName}
-        // It stays at 2 after a dispute's continue, so the next one is a
-        // dispute again
-        thirdRejection={engagement.rejection_count >= 2}
-        busy={approve.isPending || reject.isPending}
-        onPass={() => send(() => approve.mutateAsync())}
-        onReject={(reason) => send(() => reject.mutateAsync(reason))}
-      />
+      {/* Kept after 通過 or 退回 from here, for 已通過驗收 or 已退回報告 */}
+      {(engagement.status === 'SUBMITTED' ||
+        approve.isPending ||
+        reject.isPending ||
+        approve.data ||
+        reject.data) && (
+        <Decision
+          projectId={id}
+          testerName={testerName}
+          // It stays at 2 after a dispute's continue, so the next one is a
+          // dispute again
+          thirdRejection={engagement.rejection_count >= 2}
+          busy={approve.isPending || reject.isPending}
+          onPass={() => send(() => approve.mutateAsync())}
+          onReject={(reason) => send(() => reject.mutateAsync(reason))}
+        />
+      )}
     </ReportPage>
   )
 }
